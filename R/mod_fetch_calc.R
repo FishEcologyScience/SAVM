@@ -201,7 +201,28 @@ mod_fetch_calc_ui <- function(id) {
               ),
               hr(),
               h4("Fetch Results Table"),
-              DT::DTOutput(ns("fetch_table"))
+              DT::DTOutput(ns("fetch_table")),
+              br(),
+              fluidRow(
+                column(
+                  6,
+                  downloadButton(
+                    ns("download_fetch_mean"),
+                    "Mean Fetch per Point (CSV)",
+                    class = "btn-success btn-block",
+                    icon = icon("download")
+                  )
+                ),
+                column(
+                  6,
+                  downloadButton(
+                    ns("download_fetch_bearings"),
+                    "Fetch per Bearing (CSV)",
+                    class = "btn-success btn-block",
+                    icon = icon("download")
+                  )
+                )
+              )
             )
           )
         )
@@ -620,6 +641,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
 
       fetch_data <- values$fetch_results$mean_fetch |>
         sf::st_drop_geometry() |>
+        add_id_columns(app_data) |>
         dplyr::mutate(
           fetch_km = round(fetch_km, 3),
           weighted_fetch_km = round(weighted_fetch_km, 3)
@@ -635,5 +657,34 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
         class = "cell-border stripe"
       )
     })
+
+    # Fetch downloads
+    output$download_fetch_mean <- downloadHandler(
+      filename = function() {
+        paste0("sav_fetch_mean_", Sys.Date(), ".csv")
+      },
+      content = function(file) {
+        req(app_data$fetch_results)
+        utils::write.csv(
+          build_fetch_exports(app_data)$mean,
+          file,
+          row.names = FALSE
+        )
+      }
+    )
+
+    output$download_fetch_bearings <- downloadHandler(
+      filename = function() {
+        paste0("sav_fetch_bearings_", Sys.Date(), ".csv")
+      },
+      content = function(file) {
+        req(app_data$fetch_results)
+        utils::write.csv(
+          build_fetch_exports(app_data)$bearings,
+          file,
+          row.names = FALSE
+        )
+      }
+    )
   })
 }

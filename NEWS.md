@@ -2,6 +2,7 @@
 
 * `read_sav()`, `read_sav_csv()`, and `read_sav_pts()` gain argument `id_col` to keep a column of the input points, such as a site or station, as their identifier (FishEcologyScience/SAVM#23).
 * The app lets users choose an identifier column when they upload point data; it comes first in the Data Explorer and in every export (FishEcologyScience/SAVM#23).
+* The fetch calculation page of the app offers two CSV downloads once fetch is calculated: the mean fetch per point, and the fetch for each bearing of each point in the water (FishEcologyScience/SAVM#16).
 * `read_sav()` now passes `crs_input` on to `read_sav_csv()`, so the Input CRS chosen in the app applies to CSV files; they were always read as EPSG:4326.
 
 
