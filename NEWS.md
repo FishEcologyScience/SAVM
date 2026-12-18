@@ -1,6 +1,7 @@
 # SAVM (development version)
 
 * `read_sav()`, `read_sav_csv()`, and `read_sav_pts()` gain argument `id_col` to keep a column of the input points, such as a site or station, as their identifier (FishEcologyScience/SAVM#23).
+* The app lets users choose an identifier column when they upload point data; it comes first in the Data Explorer and in every export (FishEcologyScience/SAVM#23).
 
 
 # SAVM 0.1.1

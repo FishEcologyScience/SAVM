@@ -113,7 +113,11 @@ get_available_predictors <- function(app_data) {
 
   # Check original data for existing columns
   if (!is.null(app_data$original_data)) {
-    original_cols <- names(app_data$original_data$points)
+    # The identifier column is never a predictor, whatever its name
+    original_cols <- setdiff(
+      names(app_data$original_data$points),
+      app_data$id_column
+    )
     if (any(grepl("^depth", original_cols, ignore.case = TRUE))) {
       predictors <- c(predictors, "depth")
     }
@@ -245,4 +249,136 @@ clear_calculation_results <- function(
     app_data$model_timestamp <- NULL
     app_data$model_applied <- FALSE
   }
+}
+
+
+#' Identifier columns
+#'
+#' @description The columns that identify each point: the internal
+#' `id_point`, then the identifier column chosen by the user, if any.
+#'
+#' @param app_data Reactive values object
+#' @return Character vector of column names
+#' @noRd
+id_columns <- function(app_data) {
+  c("id_point", app_data$id_column)
+}
+
+
+#' Put the identifier columns first
+#'
+#' @param data A data frame or sf object
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return `data` with the identifier columns that it holds first
+#' @noRd
+order_id_first <- function(data, id_cols) {
+  cols <- names(data)
+  first <- intersect(id_cols, cols)
+  data[, c(first, setdiff(cols, first)), drop = FALSE]
+}
+
+
+#' Build the results table for CSV export
+#'
+#' @description Drops the geometry of an sf object and adds its coordinates
+#' in EPSG:4326, then puts the identifier and coordinate columns first.
+#'
+#' @param data A data frame or sf object of results
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return A data frame
+#' @noRd
+build_export_data <- function(data, id_cols = "id_point") {
+  export_data <- data
+  if (inherits(data, "sf")) {
+    export_data <- sf::st_drop_geometry(data)
+
+    # Always add EPSG:4326 coordinates for export
+    pts_4326 <- if (
+      is.na(sf::st_crs(data)$epsg) || sf::st_crs(data)$epsg != 4326
+    ) {
+      sf::st_transform(data, 4326)
+    } else {
+      data
+    }
+
+    coords <- sf::st_coordinates(pts_4326) |> as.data.frame()
+    coord_cols <- coords |>
+      dplyr::select(c(X, Y)) |>
+      dplyr::rename(longitude_epsg4326 = X, latitude_epsg4326 = Y)
+
+    # Avoid duplicating columns if already present
+    coord_cols <- coord_cols[,
+      setdiff(names(coord_cols), names(export_data)),
+      drop = FALSE
+    ]
+
+    export_data <- dplyr::bind_cols(export_data, coord_cols)
+  }
+
+  priority_cols <- c(
+    id_cols,
+    "longitude_epsg4326",
+    "latitude_epsg4326",
+    "longitude",
+    "latitude"
+  )
+  order_id_first(export_data, priority_cols)
+}
+
+
+#' Combine model results with the input columns
+#'
+#' @description Prefixes the model result columns with `sav_`, binds the
+#' columns of the input points to them, row by row, and puts the identifier
+#' columns first. When the input points cannot be read or do not match the
+#' results row for row, only the prefixed results are returned.
+#'
+#' @param model_results Model results, a data frame or sf object
+#' @param input_data Input data: an sf object, a data frame, or a list with
+#' element `points`
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return The prefixed results, with the input columns when they match
+#' @noRd
+combine_results <- function(model_results, input_data, id_cols = "id_point") {
+  model_prefixed <- if (inherits(model_results, "sf")) {
+    sf_col <- attr(model_results, "sf_column")
+    if (is.null(sf_col)) {
+      sf_col <- "geometry"
+    }
+    dplyr::rename_with(
+      model_results,
+      ~ paste0("sav_", .x),
+      -dplyr::all_of(sf_col)
+    )
+  } else {
+    dplyr::rename_with(model_results, ~ paste0("sav_", .x))
+  }
+
+  if (is.null(input_data)) {
+    return(model_prefixed)
+  }
+
+  input_df <- tryCatch(
+    {
+      if (inherits(input_data, "sf")) {
+        sf::st_drop_geometry(input_data)
+      } else if (is.list(input_data) && "points" %in% names(input_data)) {
+        pts_input <- input_data$points
+        if (inherits(pts_input, "sf")) {
+          sf::st_drop_geometry(pts_input)
+        } else {
+          as.data.frame(pts_input)
+        }
+      } else {
+        as.data.frame(input_data)
+      }
+    },
+    error = function(e) NULL
+  )
+
+  if (is.null(input_df) || nrow(input_df) != nrow(model_prefixed)) {
+    return(model_prefixed)
+  }
+
+  order_id_first(cbind(model_prefixed, input_df), id_cols)
 }

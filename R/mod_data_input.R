@@ -92,6 +92,18 @@ mod_data_input_ui <- function(id) {
               ),
               multiple = TRUE
             ),
+            conditionalPanel(
+              condition = sprintf(
+                "input['%s'] != 'spatial_polygon'",
+                ns("data_source_type")
+              ),
+              selectInput(
+                ns("id_column"),
+                "Identifier column (optional):",
+                choices = c("None" = "")
+              ),
+              id_help_text()
+            ),
             hr(),
             # Conditional inputs based on data type
             conditionalPanel(
@@ -436,6 +448,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
       values$validation_results(NULL)
 
       app_data$original_data <- NULL
+      app_data$id_column <- NULL
       app_data$data_loaded <- FALSE
       app_data$data_valid <- FALSE
 
@@ -562,6 +575,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
 
       values$processed_data <- result
       app_data$original_data <- result
+      app_data$id_column <- NULL
       app_data$data_loaded <- TRUE
       clear_calculation_results(app_data, c("fetch", "depth", "model"))
 
@@ -572,11 +586,29 @@ mod_data_input_server <- function(id, app_data, app_session) {
       )
     })
 
+    # Identifier column choices: the columns of the uploaded point file
+    observeEvent(list(input$data_file, input$data_source_type), {
+      choices <- c("None" = "")
+      if (!is.null(input$data_file)) {
+        cols <- tryCatch(
+          id_column_choices(
+            input$data_file$datapath,
+            input$data_source_type
+          ),
+          error = function(e) character(0)
+        )
+        choices <- c(choices, stats::setNames(cols, cols))
+      }
+      updateSelectInput(session, "id_column", choices = choices, selected = "")
+    })
+
     # File processing logic
     observeEvent(input$process_data, {
       req(input$data_file)
 
       showNotification("Processing data...", type = "message", duration = 2)
+
+      id_col <- if (isTruthy(input$id_column)) input$id_column else NULL
 
       # Run the data processing safely
       result <- tryCatch(
@@ -586,7 +618,8 @@ mod_data_input_server <- function(id, app_data, app_session) {
             data_type = input$data_source_type,
             grid_spacing = input$grid_spacing,
             crs_input = input$crs_input,
-            crs_output = input$crs_output
+            crs_output = input$crs_output,
+            id_col = id_col
           )
         },
         error = function(e) {
@@ -606,6 +639,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
       # Store processed data as original data (never modified)
       values$processed_data <- result
       app_data$original_data <- result
+      app_data$id_column <- sav_id_name(id_col)
       app_data$data_loaded <- TRUE
       clear_calculation_results(app_data, c("fetch", "depth", "model"))
 
@@ -823,9 +857,13 @@ process_input_data <- function(
   data_type = c("csv", "spatial_points", "spatial_polygon"),
   grid_spacing = 500,
   crs_input = 4326,
-  crs_output = 32617
+  crs_output = 32617,
+  id_col = NULL
 ) {
   data_type <- match.arg(data_type)
+  if (data_type == "spatial_polygon") {
+    id_col <- NULL
+  }
 
   # -------------------------------------------------------------
   # Handle multi-file shapefile uploads
@@ -873,7 +911,8 @@ process_input_data <- function(
         file_path = file_path,
         spacing = grid_spacing,
         crs = crs_output,
-        crs_input = crs_input
+        crs_input = crs_input,
+        id_col = id_col
       )
     },
     error = function(e) {
@@ -894,6 +933,41 @@ process_input_data <- function(
   }
 
   result
+}
+
+
+#' Identifier column choices
+#'
+#' @description Columns of an uploaded point file that can serve as the
+#' points' identifier: every non-empty column except coordinates and model
+#' columns. For a shapefile, read from its attribute table (`.dbf`).
+#'
+#' @param file_path Path(s) of the uploaded file(s).
+#' @param data_type Type of data selected by the user.
+#' @return Character vector of column names.
+#'
+#' @noRd
+id_column_choices <- function(file_path, data_type) {
+  if (data_type == "csv") {
+    df <- utils::read.csv(file_path[1])
+  } else if (data_type == "spatial_points") {
+    if (length(file_path) > 1) {
+      file_path <- file_path[grepl("\\.dbf$", file_path, ignore.case = TRUE)]
+      if (length(file_path) != 1) {
+        return(character(0))
+      }
+    }
+    df <- suppressWarnings(sf::st_read(file_path, quiet = TRUE))
+    if (inherits(df, "sf")) {
+      df <- sf::st_drop_geometry(df)
+    }
+  } else {
+    return(character(0))
+  }
+  old_opts <- options(savm.verbose = "quiet")
+  on.exit(options(old_opts), add = TRUE)
+  df <- drop_empty_columns(as.data.frame(df))
+  setdiff(names(df), unlist(sav_input_cols(), use.names = FALSE))
 }
 
 
@@ -957,6 +1031,24 @@ crs_help_text <- function() {
       " or ",
       tags$a("lookup EPSG codes", href = "https://epsg.io", target = "_blank"),
       "."
+    )
+  )
+}
+
+
+#' Identifier Help Text Helper Function
+#'
+#' @description Helper function to generate identifier column help text
+#'
+#' @noRd
+#'
+id_help_text <- function() {
+  helpText(
+    tags$span(
+      style = "color: #6c757d;",
+      icon("info-circle"),
+      " A column such as a site or station, kept in every table and export",
+      " to join the results to your own data."
     )
   )
 }
