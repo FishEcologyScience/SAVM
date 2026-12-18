@@ -278,6 +278,80 @@ order_id_first <- function(data, id_cols) {
 }
 
 
+#' Add the identifier chosen by the user to a results table
+#'
+#' @description Joins the identifier column of the input points to `data` by
+#' `id_point`, then puts the identifier columns first.
+#'
+#' @param data A data frame or sf object with column `id_point`
+#' @param app_data Reactive values object
+#' @return `data` with the identifier columns first
+#' @noRd
+add_id_columns <- function(data, app_data) {
+  id_cols <- id_columns(app_data)
+  points <- app_data$original_data$points
+  user_cols <- intersect(setdiff(id_cols, "id_point"), names(points))
+  if (length(user_cols) > 0) {
+    ids <- sf::st_drop_geometry(points)[c("id_point", user_cols)]
+    data <- dplyr::left_join(data, ids, by = "id_point")
+  }
+  order_id_first(data, id_cols)
+}
+
+
+#' Build the fetch tables for CSV export
+#'
+#' @description Builds the two fetch exports of the fetch calculation page
+#' from the results of `compute_fetch()`:
+#' * `mean`: one row per point, outsiders included, with the identifier
+#'   columns, the coordinates in EPSG:4326, `outsider`, `fetch_km`, and
+#'   `weighted_fetch_km`;
+#' * `bearings`: one row per point and bearing, for the points that are not
+#'   outsiders, with the identifier columns, `direction`, `cardinal_direction`,
+#'   `weight`, `fetch_km` (the transect length in km), and `rank`.
+#'
+#' @param app_data Reactive values object
+#' @return A list of two data frames, `mean` and `bearings`
+#' @noRd
+build_fetch_exports <- function(app_data) {
+  fetch_results <- app_data$fetch_results
+  if (is.null(fetch_results)) {
+    stop("No fetch results available", call. = FALSE)
+  }
+
+  mean_fetch <- add_id_columns(fetch_results$mean_fetch, app_data) |>
+    build_export_data(id_columns(app_data))
+
+  bearings <- data.frame(
+    id_point = integer(0),
+    direction = numeric(0),
+    cardinal_direction = character(0),
+    weight = numeric(0),
+    fetch_km = numeric(0),
+    rank = integer(0)
+  )
+  if (!is.null(fetch_results$transect_lines)) {
+    bearings <- fetch_results$transect_lines |>
+      sf::st_drop_geometry() |>
+      dplyr::ungroup() |>
+      dplyr::transmute(
+        id_point,
+        direction,
+        cardinal_direction,
+        weight,
+        fetch_km = as.numeric(units::set_units(transect_length, "km")),
+        rank
+      ) |>
+      as.data.frame()
+  }
+
+  list(
+    mean = mean_fetch,
+    bearings = add_id_columns(bearings, app_data)
+  )
+}
+
+
 #' Build the results table for CSV export
 #'
 #' @description Drops the geometry of an sf object and adds its coordinates
