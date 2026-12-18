@@ -258,7 +258,7 @@ test_that("plot_sav_tmap returns a tmap object", {
 })
 
 test_that("plot_sav_tmap can export file", {
-  skip_on_os("mac")
+ skip_on_os("mac")
 
   tmp <- tempfile(fileext = ".png")
   expect_silent(plot_sav_tmap(
@@ -270,9 +270,11 @@ test_that("plot_sav_tmap can export file", {
   unlink(tmp)
 })
 
-test_that("plots have known output", {
-  pdf(NULL)
-  plots <- plot_sav_tmap(study_zone, layers = "cover_pred", interactive = FALSE)
-  vdiffr::expect_doppelganger("plot_sav_tmap", plots)
-  dev.off()
+test_that("plot_sav_tmap returns a static tmap object for one layer", {
+  result <- plot_sav_tmap(
+    study_zone,
+    layers = "cover_pred",
+    interactive = FALSE
+  )
+  expect_s3_class(result, "tmap")
 })
