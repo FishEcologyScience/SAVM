@@ -171,5 +171,68 @@ withr::with_options(
       expect_true("secchi" %in% colnames(result))
       expect_equal(nrow(result), 2)
     })
+
+    test_that("read_sav_csv() keeps the identifier column as text", {
+      temp_csv <- tempfile(fileext = ".csv")
+      write.csv(
+        data.frame(
+          station = c("001", "002", "010"),
+          longitude = c(-82.5, -83.0, -83.2),
+          latitude = c(42.5, 42.8, 42.6),
+          depth_m = c(5, 10, 7),
+          notes = c("a", "b", "c")
+        ),
+        temp_csv,
+        row.names = FALSE
+      )
+
+      result <- read_sav_csv(temp_csv, id_col = "station")
+
+      expect_true("station" %in% colnames(result))
+      expect_identical(result$station, c("001", "002", "010"))
+      expect_false("notes" %in% colnames(result))
+      expect_equal(colnames(result)[1], "station")
+
+      # Without id_col, the column is dropped as before
+      result <- read_sav_csv(temp_csv)
+      expect_false("station" %in% colnames(result))
+    })
+
+    test_that("read_sav_csv() renames an identifier that clashes with a SAVM column", {
+      temp_csv <- tempfile(fileext = ".csv")
+      write.csv(
+        data.frame(
+          id_point = c(10, 20),
+          longitude = c(-82.5, -83.0),
+          latitude = c(42.5, 42.8)
+        ),
+        temp_csv,
+        row.names = FALSE
+      )
+
+      result <- read_sav_csv(temp_csv, id_col = "id_point")
+
+      expect_false("id_point" %in% colnames(result))
+      expect_identical(result$id_point_input, c("10", "20"))
+    })
+
+    test_that("read_sav_csv() rejects an invalid identifier column", {
+      temp_csv <- tempfile(fileext = ".csv")
+      write.csv(
+        data.frame(
+          station = c(NA, NA),
+          longitude = c(-82.5, -83.0),
+          latitude = c(42.5, 42.8),
+          depth_m = c(5, 10)
+        ),
+        temp_csv,
+        row.names = FALSE
+      )
+
+      expect_error(read_sav_csv(temp_csv, id_col = "site"), "missing")
+      expect_error(read_sav_csv(temp_csv, id_col = "station"), "empty")
+      expect_error(read_sav_csv(temp_csv, id_col = "depth_m"), "model column")
+      expect_error(read_sav_csv(temp_csv, id_col = c("a", "b")), "single")
+    })
   }
 )

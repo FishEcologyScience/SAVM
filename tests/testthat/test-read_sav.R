@@ -172,5 +172,44 @@ withr::with_options(
       # Check that CRS is transformed to EPSG:26917
       expect_true(sf::st_crs(result$polygon)$epsg == 26917)
     })
+
+    test_that("read_sav() passes id_col to the point readers", {
+      temp_csv <- tempfile(fileext = ".csv")
+      write.csv(
+        data.frame(
+          station = c("A1", "A2"),
+          longitude = c(-82.5, -83.0),
+          latitude = c(42.5, 42.8)
+        ),
+        temp_csv,
+        row.names = FALSE
+      )
+
+      result <- read_sav(temp_csv, id_col = "station")
+
+      expect_identical(result$points$station, c("A1", "A2"))
+    })
+
+    test_that("read_sav() ignores id_col for an area of interest", {
+      temp_poly <- sf::st_sf(
+        geometry = sf::st_sfc(sf::st_polygon(list(
+          rbind(
+            c(-82.5, 42.5),
+            c(-82.5, 42.8),
+            c(-82.0, 42.8),
+            c(-82.0, 42.5),
+            c(-82.5, 42.5)
+          )
+        ))),
+        crs = 4326
+      )
+      temp_file <- tempfile(fileext = ".gpkg")
+      sf::st_write(temp_poly, temp_file, quiet = TRUE)
+
+      result <- read_sav(temp_file, spacing = 5000, id_col = "station")
+
+      expect_gt(nrow(result$points), 0)
+      expect_false("station" %in% colnames(result$points))
+    })
   }
 )

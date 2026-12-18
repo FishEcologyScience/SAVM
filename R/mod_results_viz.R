@@ -411,57 +411,13 @@ mod_results_viz_server <- function(id, app_data) {
       density_plot_ready = FALSE
     )
 
-    prefixed_results <- reactive({
-      req(app_data$model_results)
-
-      model <- app_data$model_results
-
-      if (inherits(model, "sf")) {
-        sf_col <- attr(model, "sf_column")
-        if (is.null(sf_col)) {
-          sf_col <- "geometry"
-        }
-        dplyr::rename_with(model, ~ paste0("sav_", .x), -dplyr::all_of(sf_col))
-      } else {
-        dplyr::rename_with(model, ~ paste0("sav_", .x))
-      }
-    })
-
     viz_data <- reactive({
-      model_prefixed <- prefixed_results()
-      input_data <- app_data$original_data
-
-      if (is.null(input_data)) {
-        return(model_prefixed)
-      }
-
-      input_df <- tryCatch(
-        {
-          if (inherits(input_data, "sf")) {
-            sf::st_drop_geometry(input_data)
-          } else if (is.list(input_data) && "points" %in% names(input_data)) {
-            pts_input <- input_data$points
-            if (inherits(pts_input, "sf")) {
-              sf::st_drop_geometry(pts_input)
-            } else {
-              as.data.frame(pts_input)
-            }
-          } else {
-            as.data.frame(input_data)
-          }
-        },
-        error = function(e) NULL
+      req(app_data$model_results)
+      combine_results(
+        app_data$model_results,
+        app_data$original_data,
+        id_columns(app_data)
       )
-
-      if (is.null(input_df)) {
-        return(model_prefixed)
-      }
-
-      if (nrow(input_df) == nrow(model_prefixed)) {
-        cbind(model_prefixed, input_df)
-      } else {
-        model_prefixed
-      }
     })
 
     # Check if results are available
@@ -569,10 +525,8 @@ mod_results_viz_server <- function(id, app_data) {
 
       selected_cols <- if (isTRUE(input$table_select_all)) {
         display_cols
-      } else if ("id_point" %in% display_cols) {
-        "id_point"
       } else {
-        character(0)
+        intersect(id_columns(app_data), display_cols)
       }
 
       updateCheckboxGroupInput(
@@ -593,11 +547,12 @@ mod_results_viz_server <- function(id, app_data) {
       }
       display_cols <- setdiff(display_cols, "geometry")
 
-      if (length(input$table_columns) == 0 && "id_point" %in% display_cols) {
+      id_cols <- intersect(id_columns(app_data), display_cols)
+      if (length(input$table_columns) == 0 && length(id_cols) > 0) {
         updateCheckboxGroupInput(
           session,
           "table_columns",
-          selected = "id_point"
+          selected = id_cols
         )
         return()
       }
@@ -1030,12 +985,8 @@ mod_results_viz_server <- function(id, app_data) {
           dplyr::across(dplyr::where(is.numeric), ~ round(.x, 3))
         )
 
-      # Ensure id_point is the first column when present
-      col_order <- names(table_data)
-      if ("id_point" %in% col_order) {
-        col_order <- c("id_point", setdiff(col_order, "id_point"))
-        table_data <- table_data[, col_order, drop = FALSE]
-      }
+      # Ensure the identifier columns come first when present
+      table_data <- order_id_first(table_data, id_columns(app_data))
 
       DT::datatable(
         table_data,
@@ -1089,49 +1040,7 @@ mod_results_viz_server <- function(id, app_data) {
       content = function(file) {
         req(viz_data())
 
-        data <- viz_data()
-        export_data <- data
-        if (inherits(data, "sf")) {
-          export_data <- sf::st_drop_geometry(data)
-
-          # Always add EPSG:4326 coordinates for export
-          pts_4326 <- if (
-            is.na(sf::st_crs(data)$epsg) || sf::st_crs(data)$epsg != 4326
-          ) {
-            sf::st_transform(data, 4326)
-          } else {
-            data
-          }
-
-          coords <- sf::st_coordinates(pts_4326) |> as.data.frame()
-          coord_cols <- coords |>
-            dplyr::select(c(X, Y)) |>
-            dplyr::rename(longitude_epsg4326 = X, latitude_epsg4326 = Y)
-
-          # Avoid duplicating columns if already present
-          coord_cols <- coord_cols[,
-            setdiff(names(coord_cols), names(export_data)),
-            drop = FALSE
-          ]
-
-          export_data <- dplyr::bind_cols(export_data, coord_cols)
-        }
-
-        priority_cols <- c(
-          "id_point",
-          "longitude_epsg4326",
-          "latitude_epsg4326",
-          "longitude",
-          "latitude"
-        )
-        available_priority <- priority_cols[
-          priority_cols %in% names(export_data)
-        ]
-        remaining_cols <- setdiff(names(export_data), available_priority)
-        export_data <- export_data[,
-          c(available_priority, remaining_cols),
-          drop = FALSE
-        ]
+        export_data <- build_export_data(viz_data(), id_columns(app_data))
 
         utils::write.csv(export_data, file, row.names = FALSE)
       }

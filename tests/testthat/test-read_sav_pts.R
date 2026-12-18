@@ -205,5 +205,27 @@ withr::with_options(
       # Check if CRS was correctly transformed
       expect_true(sf::st_crs(result)$epsg == 32617)
     })
+
+    test_that("read_sav_pts() keeps the identifier column as text", {
+      temp_sf <- sf::st_sf(
+        site = c(1, 2, 3),
+        depth_m = c(5, 10, 7),
+        notes = c("a", "b", "c"),
+        geometry = sf::st_sfc(
+          sf::st_point(c(-82.5, 42.5)),
+          sf::st_point(c(-83.0, 42.8)),
+          sf::st_point(c(-83.2, 42.6))
+        ),
+        crs = 4326
+      )
+      temp_file <- tempfile(fileext = ".gpkg")
+      sf::st_write(temp_sf, temp_file, quiet = TRUE)
+
+      result <- read_sav_pts(temp_file, id_col = "site")
+
+      expect_identical(result$site, c("1", "2", "3"))
+      expect_false("notes" %in% colnames(result))
+      expect_error(read_sav_pts(temp_file, id_col = "station"), "missing")
+    })
   }
 )

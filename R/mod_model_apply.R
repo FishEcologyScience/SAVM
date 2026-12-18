@@ -368,6 +368,9 @@ mod_model_apply_server <- function(id, app_data, app_session) {
           col_names <- names(modeling_data)
         }
 
+        # The identifier column is never a predictor
+        col_names <- setdiff(col_names, app_data$id_column)
+
         # Update dropdown choices
         col_depth <- col_names[grepl("depth", tolower(col_names))][1L]
         updateSelectInput(

@@ -18,6 +18,8 @@ app_server <- function(input, output, session) {
 
     # Original data (never modified)
     original_data = NULL,
+    # Name of the identifier column chosen by the user, if any
+    id_column = NULL,
 
     # Individual calculation results (stored separately)
     fetch_results = NULL,
