@@ -211,5 +211,28 @@ withr::with_options(
       expect_gt(nrow(result$points), 0)
       expect_false("station" %in% colnames(result$points))
     })
+
+    test_that("read_sav() reads CSV coordinates in the CRS given by crs_input", {
+      lonlat <- sf::st_sfc(
+        sf::st_point(c(-82.5, 42.5)),
+        sf::st_point(c(-83.0, 42.8)),
+        crs = 4326
+      )
+      utm <- sf::st_coordinates(sf::st_transform(lonlat, 32617))
+      temp_csv <- tempfile(fileext = ".csv")
+      write.csv(
+        data.frame(longitude = utm[, 1], latitude = utm[, 2]),
+        temp_csv,
+        row.names = FALSE
+      )
+
+      result <- read_sav(temp_csv, crs = 4326, crs_input = 32617)
+
+      expect_equal(
+        unname(sf::st_coordinates(result$points)),
+        unname(sf::st_coordinates(lonlat)),
+        tolerance = 1e-6
+      )
+    })
   }
 )

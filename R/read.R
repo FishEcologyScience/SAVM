@@ -74,7 +74,12 @@ read_sav <- function(
 
   if (file_ext == "csv") {
     sav_msg_info("csv detected")
-    points_sf <- read_sav_csv(file_path, crs = crs, id_col = id_col)
+    points_sf <- read_sav_csv(
+      file_path,
+      crs = crs,
+      crs_input = crs_input,
+      id_col = id_col
+    )
     polygon_sf <- sf::st_sf(
       geometry = sf::st_union(points_sf) |> sf::st_convex_hull()
     )
