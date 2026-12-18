@@ -1,3 +1,8 @@
+# SAVM (development version)
+
+* `read_sav()`, `read_sav_csv()`, and `read_sav_pts()` gain argument `id_col` to keep a column of the input points, such as a site or station, as their identifier (FishEcologyScience/SAVM#23).
+
+
 # SAVM 0.1.1
 
 * Notify users when predictor values are all NAs.

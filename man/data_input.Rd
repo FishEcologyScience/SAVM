@@ -13,12 +13,13 @@ read_sav(
   layer = NULL,
   crs = 32617,
   crs_input = 4326,
-  export = NULL
+  export = NULL,
+  id_col = NULL
 )
 
-read_sav_csv(file_path, crs = 32617, crs_input = 4326, ...)
+read_sav_csv(file_path, crs = 32617, crs_input = 4326, id_col = NULL, ...)
 
-read_sav_pts(file_path, crs = 32617)
+read_sav_pts(file_path, crs = 32617, id_col = NULL)
 
 read_sav_aoi(file_path, spacing = 500, crs = 32617)
 }
@@ -37,6 +38,14 @@ of the output data (see \code{\link[sf:st_crs]{sf::st_crs()}}). Default is 32617
 \item{export}{{\code{character}}\cr{}
 Optional. Folder path to export outputs as .gpkg.}
 
+\item{id_col}{{\code{character}}\cr{}
+Optional. Name of a column of a point file (CSV or spatial) to keep as the
+points' identifier, such as a site or station, for joining the results back
+to other tables. The column is kept as text. A name that SAVM uses for a
+column it creates (\code{id_point}, \code{outsider}, \code{weighted_fetch_km},
+\code{longitude_epsg4326}, \code{latitude_epsg4326}) gets the suffix \verb{_input}.
+Ignored for an area of interest. Default is \code{NULL}, no identifier.}
+
 \item{...}{Further arguments passed on to \code{\link[utils:read.table]{utils::read.csv()}}.}
 }
 \value{
@@ -44,7 +53,8 @@ A list with \code{points} (sf object) and \code{polygon} (sf object).
 
 An sf object with required and optional columns.
 
-{\code{sf}}\cr{} An sf object with required and optional columns.
+{\code{sf}}\cr{} An sf object with required and optional columns, and
+the identifier column when \code{id_col} is given.
 
 A list with the original polygon and a grid of points.
 }
@@ -105,6 +115,14 @@ write.csv(data.frame(
 
 # Read the CSV and convert to sf
 read_sav_csv(temp_csv, crs = 32614, crs_input = 4326)
+
+# Keep a station identifier, with its leading zeros
+write.csv(data.frame(
+  station = c("001", "002", "003"),
+  longitude = c(-82.5, -83.0, -83.2),
+  latitude = c(42.5, 42.8, 42.6)
+), temp_csv, row.names = FALSE)
+read_sav_csv(temp_csv, id_col = "station")
 # Example spatial points file creation (requires sf package)
 library(sf)
 temp_sf <- st_sf(
