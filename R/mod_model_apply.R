@@ -630,12 +630,21 @@ mod_model_apply_server <- function(id, app_data, app_session) {
       tagList(summary_items)
     })
 
+    # Model results with the identifier columns, in EPSG:4326. The results
+    # hold one row per input point, in the order of the input points.
+    model_points <- reactive({
+      req(values$model_results)
+      pts <- values$model_results
+      pts$id_point <- seq_len(nrow(pts))
+      add_id_columns(pts, app_data) |>
+        sf::st_make_valid() |>
+        sf::st_transform(4326)
+    })
+
     # Output: Model results table
     output$model_table <- DT::renderDT({
-      req(values$model_results)
-
       # Convert sf to regular data frame for preview
-      model_data <- sf::st_drop_geometry(values$model_results) |>
+      model_data <- sf::st_drop_geometry(model_points()) |>
         dplyr::mutate(
           dplyr::across(dplyr::ends_with("_pred"), ~ round(.x, 3)),
           dplyr::across(dplyr::ends_with("_post_hoc"), ~ round(.x, 3))
@@ -643,6 +652,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
 
       DT::datatable(
         model_data,
+        selection = "single",
         options = list(
           pageLength = 10,
           dom = "ftip",
@@ -654,20 +664,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
 
     # Output: Model map
     output$model_map <- leaflet::renderLeaflet({
-      req(values$model_results)
-
-      pts <- values$model_results |>
-        sf::st_make_valid()
-
-      # Transform if needed
-      if (sf::st_crs(pts)$epsg != 4326) {
-        pts <- sf::st_transform(pts, 4326)
-      }
-
-      # Add point ID if not present
-      if (!"point_id" %in% names(pts)) {
-        pts$point_id <- seq_len(nrow(pts))
-      }
+      pts <- model_points()
 
       # Choose color variable (prefer cover, then pa); skip all-NA predictions
       # (e.g. when no fetch could be computed) as colorNumeric needs a range
@@ -690,7 +687,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
         <strong>PA 'pa_pred':</strong> %d<br/>
         <strong>Cover 'cover_pred':</strong> %.1f%%
         ",
-        pts_data$point_id,
+        pts_data$id_point,
         if ("depth_m" %in% names(pts_data)) pts_data$depth_m else NA,
         if ("fetch_km" %in% names(pts_data)) pts_data$fetch_km else NA,
         if ("pa_pred" %in% names(pts_data)) pts_data$pa_pred else NA,
@@ -717,6 +714,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
             stroke = TRUE,
             weight = 1,
             label = tooltip_labels,
+            layerId = ~id_point,
             labelOptions = leaflet::labelOptions(
               style = list("font-weight" = "normal", padding = "3px 8px"),
               textsize = "12px",
@@ -741,6 +739,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
             color = "blue",
             fillOpacity = 0.7,
             label = tooltip_labels,
+            layerId = ~id_point,
             labelOptions = leaflet::labelOptions(
               style = list("font-weight" = "normal", padding = "3px 8px"),
               textsize = "12px",
@@ -751,5 +750,14 @@ mod_model_apply_server <- function(id, app_data, app_session) {
 
       map
     })
+
+    # Link the points of the map to the rows of the table
+    link_map_table(
+      input,
+      session,
+      map_id = "model_map",
+      table_id = "model_table",
+      points = model_points
+    )
   })
 }
