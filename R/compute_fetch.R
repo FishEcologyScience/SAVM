@@ -58,9 +58,10 @@
 #'      * `outsider`: logical indicating if the point is an outsider
 #'      * `fetch_km`: mean wind fetch based on all bearings (NA for outsiders)
 #'      * `weighted_fetch_km`: mean weighted wind fetch based on all bearings (NA for outsiders)
-#'  * `transect_lines`: a `sf` object containing all radial transects with the
-#'    same columns as `points` and the following additional columns (NULL if
-#'    all points are outsiders):
+#'  * `transect_lines`: a `sf` object containing all radial transects, one per
+#'    point and bearing, for the points that are not outsiders (NULL if all
+#'    points are outsiders). It is grouped by `id_point`, and it holds the
+#'    attribute columns of `polygon` and the following columns:
 #'      * `id_point`: point identifier
 #'      * `direction`: direction (in degrees)
 #'      * `cardinal_direction`: cardinal direction (e.g., N, NE, E, etc.)

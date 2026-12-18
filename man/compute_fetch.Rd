@@ -56,9 +56,10 @@ A list of two elements:
 \item \code{fetch_km}: mean wind fetch based on all bearings (NA for outsiders)
 \item \code{weighted_fetch_km}: mean weighted wind fetch based on all bearings (NA for outsiders)
 }
-\item \code{transect_lines}: a \code{sf} object containing all radial transects with the
-same columns as \code{points} and the following additional columns (NULL if
-all points are outsiders):
+\item \code{transect_lines}: a \code{sf} object containing all radial transects, one per
+point and bearing, for the points that are not outsiders (NULL if all
+points are outsiders). It is grouped by \code{id_point}, and it holds the
+attribute columns of \code{polygon} and the following columns:
 \itemize{
 \item \code{id_point}: point identifier
 \item \code{direction}: direction (in degrees)
