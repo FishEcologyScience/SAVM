@@ -41,7 +41,20 @@
         detailed information for each point.</li>
 
     <li><strong>Integrated Fetch Calculator:</strong> Calculate fetch directly within the application using lake
-        polygons and customizable parameters.</li>
+        polygons and customizable parameters, and download the fetch of each point and each bearing.</li>
+
+    <li><strong>Identifier Column:</strong> Choose a column of your data (site, station, transect) to keep, with its
+        original values, in every table and download, so results can be joined back to your own data.</li>
+
+    <li><strong>Linked Maps and Tables:</strong> On the fetch and model pages, click a point on the map to select its
+        row in the table, or select a row to show its point on the map.</li>
+
+    <li><strong>Column Descriptions:</strong> Every column the application creates is described, with its unit. Hover
+        over a column name in the Data Explorer, or open "Column descriptions" from the title bar of its table. Each
+        download includes the descriptions.</li>
+
+    <li><strong>Scenario Testing:</strong> Save complete runs as scenarios, for example the design options of an
+        in-water project, and compare them on a map, in distributions, and point by point, with a PDF report.</li>
 </ul>
 
 <hr>
@@ -50,9 +63,11 @@
 
 <div class="workflow-step">
     <span class="step-number">1</span>
-    <strong>Data Input:</strong>  Upload your spatial data (GeoPackage, GeoJSON, or Shapefile) containing location
+    <strong>Data Input:</strong> Upload your data (CSV, GeoPackage, GeoJSON, or Shapefile) containing location
     information and environmental variables. Alternately, toggle to “Manual Entry” to select point(s) or areas of
-    interest (polygon).
+    interest (polygon). For point data, you can choose an identifier column (e.g., site or station); it is kept with
+    its original values in every table and download. If the identifier column has the name of a column the
+    application creates (e.g., “id_point”), the application adds “_input” to its name.
 </div>
 
 <div class="workflow-step">
@@ -60,6 +75,9 @@
     <strong>Fetch Calculation:</strong> Calculate fetch distances for your study sites using the integrated fetch
     calculator with customizable parameters (maximum fetch distance (km), number of bearings, and wind weighting). Base
     water layers for the Great Lakes are available within the app, but users can also supply their own water polygon.
+    Once fetch is calculated, <strong>Download Fetch Results</strong> gives a ZIP archive with two CSV files: the mean
+    fetch of each point, points outside the water polygon included, and the fetch along each bearing of each point
+    in the water, with their column descriptions.
     Note: processing time will increase with increasing file size, number of points, and number of fetch bearings.
 </div>
 
@@ -101,8 +119,44 @@
 <div class="workflow-step">
     <span class="step-number">5</span>
     <strong>Results & Export:</strong> Review model predictions, visualize results on interactive maps, and export your
-    data for further analysis.
+    data for further analysis. In the Data Explorer, hover over a column name for its description, or open “Column
+    descriptions” from the title bar of the table. The downloads are a ZIP archive holding the results as CSV and
+    their column descriptions, a GeoPackage with a “column_descriptions” layer, or a zipped Shapefile with the
+    column descriptions; in the Shapefile, the columns the application creates take short names, listed in the
+    descriptions.
+</div>
 
+<div class="workflow-step">
+    <span class="step-number">6</span>
+    <strong>Scenarios:</strong> Compare predictions between two or more water layers, for example the design options
+    of an in-water project, prepared outside the application. A scenario is a complete run saved on the Scenarios
+    page:
+    <ol>
+        <li>Run steps 1 to 4 with the water polygon (and depth) of the first scenario, then save the run on the
+            Scenarios page, or with “Save this run as a scenario” on the model page. The first scenario saved is the
+            base the others are compared with; “Set as base” changes it.</li>
+        <li>On “2. Fetch Calculation”, choose the water polygon of the next scenario and calculate fetch. If the depth
+            differs, extract it again on “3. Depth Extraction”. Any other setting can also change.</li>
+        <li>Apply the model again on “4. Model Application”, and save the run as a new scenario.</li>
+    </ol>
+    Saving is possible only when the model results are up to date with fetch and depth; the Scenarios page tells what
+    to run again. A run with the same settings as a saved scenario is refused. Up to five scenarios, the base
+    included, are kept for the session; they are cleared when new data is loaded.
+    <br />
+    The tabs of the Scenarios page compare the scenarios: a map that switches between them, the distribution of
+    predicted cover, and the changes of each point from the base (moved to land or to water, SAV gained or lost,
+    cover up or down). The title bar offers a PDF report of all scenarios (summaries, changes from the base,
+    settings, distributions, and maps, with no interpretation) and a download of all scenarios in one table. An
+    example, with two water polygons and two depth rasters, is in the folder <code>inst/example/scenario</code> of
+    the SAVM package.
+</div>
+
+<div class="workflow-step">
+    <span class="step-number">7</span>
+    <strong>Running the Application Locally:</strong> Install the SAVM package from
+    https://github.com/FishEcologyScience/SAVM and run <code>SAVM::run_app()</code> in R. The PDF report of the
+    scenarios needs Quarto (https://quarto.org), which RStudio includes; without it, the rest of the application
+    works and the report button shows an error.
 </div>
 
 <hr>

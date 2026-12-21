@@ -140,8 +140,11 @@ app_ui <- function(request) {
                   ),
                   tags$li("Visualize and explore results."),
                   tags$li(
-                    "Export results in various formats (.csv, GeoPackage, or Shapefile)."
+                    "Export results in various formats (.csv, GeoPackage, or Shapefile), with a description of each column."
                   ),
+                  tags$li(
+                    "Save runs as scenarios, for example the design options of an in-water project, and compare them, with a PDF report."
+                  )
                 ),
                 hr(),
                 h5("Getting Started:"),

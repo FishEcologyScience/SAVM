@@ -9,6 +9,7 @@
 * A new Scenarios page saves complete runs (water polygon, depth, model, and their results) as scenarios, once the model results are up to date with fetch and depth. Up to five scenarios, one of them the base, are kept for the session; they are cleared when new data is loaded (FishEcologyScience/SAVM#18).
 * The Scenarios page compares the saved scenarios: a map that switches between scenarios, the distribution of predicted cover for each, the changes of each point from the base (moved to land, SAV gained or lost, cover up or down), and a download of all scenarios in one table (FishEcologyScience/SAVM#18).
 * The Scenarios page writes a PDF report of the saved scenarios: their summaries, the changes from the base, the settings of each, the distribution of predicted cover, and a map of each. The report is a Quarto template, `inst/report/scenario_report.qmd`, with its style in `inst/report/_style.typ`; it needs Quarto, which converts it to PDF through Typst (FishEcologyScience/SAVM#18).
+* The Help and Welcome pages of the app document the identifier column, the fetch download, the linked maps and tables, the column descriptions, the downloads, the scenarios and their report, and running the app locally.
 * `read_sav()` now passes `crs_input` on to `read_sav_csv()`, so the Input CRS chosen in the app applies to CSV files; they were always read as EPSG:4326.
 
 
