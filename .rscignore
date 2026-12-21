@@ -22,3 +22,12 @@ inst/doc
 
 # temporary files ----
 tmp
+
+# Not needed to run the app ----
+tests
+vignettes
+data-raw
+docs
+doc
+Meta
+dev
