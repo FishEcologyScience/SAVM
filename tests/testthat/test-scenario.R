@@ -110,5 +110,31 @@ withr::with_options(
       expect_identical(summary_modified$water_polygon, "modified.gpkg")
       expect_true(summary_base$n_sav <= summary_base$n_water)
     })
+
+    test_that("compare_to_base() labels the change of each point", {
+      comparison <- compare_to_base(base, modified)
+
+      expect_identical(nrow(comparison), 4L)
+      expect_identical(comparison$id_point, 1:4)
+      expect_identical(comparison$change[1], "Moved to land")
+      expect_true(is.na(comparison$fetch_km_scenario[1]))
+      expect_identical(
+        comparison$fetch_km_base[2],
+        comparison$fetch_km_scenario[2]
+      )
+      expect_identical(compare_to_base(base, base)$change[2], "No change")
+    })
+
+    test_that("scenarios_export_data() stacks the scenarios, all columns described", {
+      export <- scenarios_export_data(list(Base = base, Infill = modified))
+
+      expect_identical(nrow(export), 8L)
+      expect_identical(names(export)[1:2], c("scenario", "id_point"))
+      expect_identical(unique(export$scenario), c("Base", "Infill"))
+
+      user_cols <- names(sf::st_drop_geometry(original_data$points))
+      created <- setdiff(names(export), setdiff(user_cols, "id_point"))
+      expect_setequal(column_descriptions(created)$column, created)
+    })
   }
 )

@@ -21,6 +21,7 @@ Events:
 - `download_results_csv`, `download_results_gpkg`, `download_results_shp`: a results download (zipped CSV, GeoPackage, or zipped shapefile).
 - `download_plot`: a plot download.
 - `scenario_saved`: a run saved as a scenario.
+- `download_scenarios`: the download of all scenarios.
 
 ## Turning tracking on
 

@@ -1,5 +1,6 @@
 column,shapefile_name,unit,description
 id_point,id_point,,"Row number of the point in the uploaded file; links each result to its input point."
+scenario,scenario,,"Name of the scenario the row belongs to, in the download of all scenarios."
 longitude_epsg4326,lon_4326,decimal degrees,"Longitude of the point in WGS 84 (EPSG:4326)."
 latitude_epsg4326,lat_4326,decimal degrees,"Latitude of the point in WGS 84 (EPSG:4326)."
 sav_depth_m,sav_depth,m,"Water depth used by the model: the depth of the uploaded file, or the depth extracted from the depth raster."

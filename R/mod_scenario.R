@@ -8,106 +8,211 @@
 #' @noRd
 mod_scenario_ui <- function(id) {
   ns <- NS(id)
-  tagList(
-    fluidRow(
-      column(
-        4,
-        bs4Dash::box(
-          title = tags$span(icon("floppy-disk"), " Save the current run"),
-          status = "primary",
-          solidHeader = TRUE,
-          width = NULL,
-          uiOutput(ns("run_status")),
-          textInput(
-            ns("scenario_name"),
-            "Scenario name:",
-            placeholder = "Scenario 1"
-          ),
-          actionButton(
-            ns("save_scenario"),
-            "Save as scenario",
-            class = "btn-primary btn-block",
-            icon = icon("floppy-disk")
-          ),
-          hr(),
-          h5(strong("To add a scenario")),
-          tags$ol(
-            tags$li(
-              "On '2. Fetch Calculation', choose the water polygon of the",
-              "scenario and calculate fetch."
-            ),
-            tags$li(
-              "If the depth differs, extract it again on '3. Depth Extraction'."
-            ),
-            tags$li("Apply the model again on '4. Model Application'."),
-            tags$li("Save the run here.")
-          ),
-          helpText(
-            sprintf(
-              "Up to %d scenarios, the base included. Scenarios are kept for",
-              max_scenarios()
-            ),
-            "this session only, and cleared when new data is loaded."
-          )
+
+  # Shown in the comparison tabs until a scenario is saved
+  no_scenario <- function() {
+    conditionalPanel(
+      condition = sprintf("output['%s'] == false", ns("has_scenarios")),
+      div(
+        style = "text-align: center; padding: 40px;",
+        icon("layer-group", "fa-3x", style = "color: #ccc;"),
+        h4("No scenario saved yet", style = "color: #ccc;"),
+        p(
+          "Save a run on the 'Saved scenarios' tab to compare scenarios.",
+          style = "color: #999;"
         )
-      ),
-      column(
-        8,
-        bs4Dash::box(
-          title = tags$span(icon("layer-group"), " Saved scenarios"),
-          status = "info",
-          solidHeader = TRUE,
-          width = NULL,
-          conditionalPanel(
-            condition = sprintf("output['%s'] == false", ns("has_scenarios")),
-            div(
-              style = "text-align: center; padding: 40px;",
-              icon("layer-group", "fa-3x", style = "color: #ccc;"),
-              h4("No scenario saved yet", style = "color: #ccc;"),
-              p(
-                "Run the workflow once and save it: the first scenario saved",
-                "is the base the others are compared with.",
-                style = "color: #999;"
+      )
+    )
+  }
+  with_scenarios <- function(...) {
+    conditionalPanel(
+      condition = sprintf("output['%s'] == true", ns("has_scenarios")),
+      ...
+    )
+  }
+
+  tagList(
+    # The download sits in the box tools, as in the Data Explorer
+    htmltools::tagQuery(
+      bs4Dash::tabBox(
+        id = ns("scenario_tabs"),
+        width = NULL,
+        title = tags$span(icon("layer-group"), " Scenarios"),
+
+        # Saved scenarios tab: save the current run, manage the saved ones
+        tabPanel(
+          title = tagList(icon("floppy-disk"), "Saved scenarios"),
+          value = "saved",
+          fluidRow(
+            column(
+              4,
+              bs4Dash::box(
+                title = "Save the current run",
+                status = "primary",
+                solidHeader = TRUE,
+                width = NULL,
+                uiOutput(ns("run_status")),
+                textInput(
+                  ns("scenario_name"),
+                  "Scenario name:",
+                  placeholder = "Scenario 1"
+                ),
+                actionButton(
+                  ns("save_scenario"),
+                  "Save as scenario",
+                  class = "btn-primary btn-block",
+                  icon = icon("floppy-disk")
+                ),
+                hr(),
+                h5(strong("To add a scenario")),
+                tags$ol(
+                  tags$li(
+                    "On '2. Fetch Calculation', choose the water polygon of",
+                    "the scenario and calculate fetch."
+                  ),
+                  tags$li(
+                    "If the depth differs, extract it again on",
+                    "'3. Depth Extraction'."
+                  ),
+                  tags$li("Apply the model again on '4. Model Application'."),
+                  tags$li("Save the run here.")
+                ),
+                helpText(
+                  sprintf(
+                    "Up to %d scenarios, the base included. Scenarios are kept for",
+                    max_scenarios()
+                  ),
+                  "this session only, and cleared when new data is loaded."
+                )
+              )
+            ),
+            column(
+              8,
+              bs4Dash::box(
+                title = "Saved scenarios",
+                status = "info",
+                solidHeader = TRUE,
+                width = NULL,
+                conditionalPanel(
+                  condition = sprintf(
+                    "output['%s'] == false",
+                    ns("has_scenarios")
+                  ),
+                  div(
+                    style = "text-align: center; padding: 40px;",
+                    icon("layer-group", "fa-3x", style = "color: #ccc;"),
+                    h4("No scenario saved yet", style = "color: #ccc;"),
+                    p(
+                      "Run the workflow once and save it: the first scenario",
+                      "saved is the base the others are compared with.",
+                      style = "color: #999;"
+                    )
+                  )
+                ),
+                with_scenarios(
+                  DT::DTOutput(ns("scenario_table")),
+                  br(),
+                  fluidRow(
+                    column(
+                      4,
+                      actionButton(
+                        ns("set_base"),
+                        "Set as base",
+                        class = "btn-outline-primary btn-block",
+                        icon = icon("flag")
+                      )
+                    ),
+                    column(
+                      4,
+                      actionButton(
+                        ns("rename_scenario"),
+                        "Rename",
+                        class = "btn-outline-secondary btn-block",
+                        icon = icon("pen")
+                      )
+                    ),
+                    column(
+                      4,
+                      actionButton(
+                        ns("delete_scenario"),
+                        "Delete",
+                        class = "btn-outline-danger btn-block",
+                        icon = icon("trash")
+                      )
+                    )
+                  )
+                )
               )
             )
-          ),
-          conditionalPanel(
-            condition = sprintf("output['%s'] == true", ns("has_scenarios")),
-            DT::DTOutput(ns("scenario_table")),
-            br(),
-            fluidRow(
-              column(
-                4,
-                actionButton(
-                  ns("set_base"),
-                  "Set as base",
-                  class = "btn-outline-primary btn-block",
-                  icon = icon("flag")
-                )
+          )
+        ),
+
+        # Map tab
+        tabPanel(
+          title = tagList(icon("map"), "Map"),
+          value = "map",
+          no_scenario(),
+          with_scenarios(
+            helpText(
+              "Predicted SAV cover after the post-hoc treatment; points on",
+              "land in grey. Switch scenarios with the layer control at the",
+              "top right of the map."
+            ),
+            leaflet::leafletOutput(ns("compare_map"), height = "600px")
+          )
+        ),
+
+        # Distributions tab
+        tabPanel(
+          title = tagList(icon("chart-bar"), "Distributions"),
+          value = "distributions",
+          no_scenario(),
+          with_scenarios(
+            helpText(
+              "Predicted SAV cover of the points in the water, for each",
+              "scenario."
+            ),
+            plotOutput(ns("compare_distribution"), height = "auto")
+          )
+        ),
+
+        # Changes tab
+        tabPanel(
+          title = tagList(icon("code-compare"), "Changes from the base"),
+          value = "changes",
+          no_scenario(),
+          with_scenarios(
+            conditionalPanel(
+              condition = sprintf("output['%s'] == false", ns("can_compare")),
+              helpText("Save a second scenario to compare it with the base.")
+            ),
+            conditionalPanel(
+              condition = sprintf("output['%s'] == true", ns("can_compare")),
+              selectInput(
+                ns("compare_with"),
+                "Scenario compared with the base:",
+                choices = NULL
               ),
-              column(
-                4,
-                actionButton(
-                  ns("rename_scenario"),
-                  "Rename",
-                  class = "btn-outline-secondary btn-block",
-                  icon = icon("pen")
-                )
-              ),
-              column(
-                4,
-                actionButton(
-                  ns("delete_scenario"),
-                  "Delete",
-                  class = "btn-outline-danger btn-block",
-                  icon = icon("trash")
-                )
-              )
+              uiOutput(ns("change_counts")),
+              DT::DTOutput(ns("change_table"))
             )
           )
         )
       )
-    )
+      # Only the tools of the tab box, the first in the page; not those of
+      # the boxes inside its tabs
+    )$find(".card-tools")$filter(function(x, i) i == 1)$prepend(
+      tags$a(
+        id = ns("download_scenarios"),
+        class = "btn btn-tool shiny-download-link",
+        href = "",
+        target = "_blank",
+        download = NA,
+        title = "All scenarios in one table, with the column descriptions",
+        icon("download"),
+        "Download all scenarios (CSV, zipped)"
+      )
+    )$allTags()
   )
 }
 
@@ -367,5 +472,196 @@ mod_scenario_server <- function(id, app_data) {
       }
       removeModal()
     })
+
+    # Comparison --------------------------------------------------------
+
+    base <- reactive({
+      req(length(scenarios()) > 0)
+      base_name <- app_data$base_scenario
+      if (is.null(base_name) || !base_name %in% names(scenarios())) {
+        base_name <- names(scenarios())[1]
+      }
+      scenarios()[[base_name]]
+    })
+
+    output$compare_map <- leaflet::renderLeaflet({
+      req(length(scenarios()) > 0)
+      id_cols <- id_columns(app_data)
+      pal <- leaflet::colorNumeric("viridis", domain = c(0, 100))
+      map <- leaflet::leaflet() |>
+        add_basemap()
+
+      # The base first, so that it shows when the map opens
+      ordered <- c(base()$name, setdiff(names(scenarios()), base()$name))
+      for (name in ordered) {
+        pts <- scenario_points(scenarios()[[name]], id_cols) |>
+          sf::st_transform(4326)
+        id_label <- if (length(id_cols) > 1) pts[[id_cols[2]]] else pts$id_point
+        label <- ifelse(
+          pts$in_water %in% FALSE,
+          sprintf("%s: on land", id_label),
+          sprintf(
+            "%s: cover %.0f%%, fetch %.2f km",
+            id_label,
+            pts$cover,
+            pts$fetch_km
+          )
+        )
+        color <- ifelse(
+          is.na(pts$cover) | pts$in_water %in% FALSE,
+          "#9e9e9e",
+          pal(pmin(pmax(pts$cover, 0), 100))
+        )
+        map <- leaflet::addCircleMarkers(
+          map,
+          data = pts,
+          radius = 6,
+          stroke = TRUE,
+          color = "#333333",
+          weight = 1,
+          fillColor = color,
+          fillOpacity = 0.9,
+          label = label,
+          group = name
+        )
+      }
+      map |>
+        leaflet::addLegend(
+          pal = pal,
+          values = c(0, 100),
+          title = "Cover (%)",
+          position = "bottomright"
+        ) |>
+        leaflet::addLayersControl(
+          baseGroups = ordered,
+          options = leaflet::layersControlOptions(collapsed = FALSE)
+        )
+    })
+
+    output$compare_distribution <- renderPlot(
+      {
+        req(length(scenarios()) > 0)
+        cover <- do.call(
+          rbind,
+          lapply(scenarios(), function(scenario) {
+            pts <- sf::st_drop_geometry(scenario_points(scenario))
+            data.frame(
+              scenario = scenario$name,
+              cover = pts$cover[!pts$in_water %in% FALSE]
+            )
+          })
+        )
+        cover$scenario <- factor(cover$scenario, levels = names(scenarios()))
+        ggplot2::ggplot(cover, ggplot2::aes(x = cover)) +
+          ggplot2::geom_histogram(
+            binwidth = 5,
+            boundary = 0,
+            fill = "#2c7fb8",
+            color = "white",
+            na.rm = TRUE
+          ) +
+          ggplot2::facet_wrap(~scenario, ncol = 1) +
+          ggplot2::scale_x_continuous(limits = c(0, 100)) +
+          ggplot2::labs(x = "Predicted SAV cover (%)", y = "Number of points") +
+          ggplot2::theme_minimal(base_size = 14) +
+          ggplot2::theme(
+            strip.text = ggplot2::element_text(size = 15, face = "bold"),
+            panel.grid.minor = ggplot2::element_blank()
+          )
+      },
+      height = function() 120 + 180 * max(1, length(scenarios()))
+    )
+
+    output$can_compare <- reactive(length(scenarios()) > 1)
+    outputOptions(output, "can_compare", suspendWhenHidden = FALSE)
+
+    observe({
+      others <- setdiff(names(scenarios()), base()$name)
+      selected <- if (isTRUE(input$compare_with %in% others)) {
+        input$compare_with
+      } else {
+        others[1]
+      }
+      updateSelectInput(
+        session,
+        "compare_with",
+        choices = others,
+        selected = selected
+      )
+    })
+
+    comparison <- reactive({
+      req(input$compare_with %in% names(scenarios()))
+      compare_to_base(
+        base(),
+        scenarios()[[input$compare_with]],
+        id_columns(app_data)
+      )
+    })
+
+    output$change_counts <- renderUI({
+      counts <- table(factor(
+        comparison()$change,
+        levels = c(
+          "Moved to land",
+          "Moved to water",
+          "SAV gained",
+          "SAV lost",
+          "Cover up",
+          "Cover down",
+          "No change"
+        )
+      ))
+      counts <- counts[counts > 0]
+      p(
+        strong(paste0("Compared with '", base()$name, "':")),
+        paste(sprintf("%s: %d", names(counts), counts), collapse = "; ")
+      )
+    })
+
+    output$change_table <- DT::renderDT({
+      table <- comparison() |>
+        dplyr::mutate(dplyr::across(dplyr::where(is.numeric), ~ round(.x, 2)))
+      names(table) <- c(
+        setdiff(names(table), c(
+          "fetch_km_base", "fetch_km_scenario", "presence_base",
+          "presence_scenario", "cover_base", "cover_scenario", "change"
+        )),
+        "Fetch, base (km)",
+        "Fetch, scenario (km)",
+        "SAV, base",
+        "SAV, scenario",
+        "Cover, base (%)",
+        "Cover, scenario (%)",
+        "Change"
+      )
+      DT::datatable(
+        table,
+        rownames = FALSE,
+        filter = "top",
+        options = list(pageLength = 10, dom = "tip", scrollX = TRUE),
+        class = "cell-border stripe"
+      )
+    })
+
+    output$download_scenarios <- downloadHandler(
+      filename = function() {
+        paste0("sav_scenarios_", Sys.Date(), ".zip")
+      },
+      content = function(file) {
+        req(length(scenarios()) > 0)
+        write_export_zip(
+          list(
+            sav_scenarios.csv = scenarios_export_data(
+              scenarios(),
+              id_columns(app_data)
+            )
+          ),
+          file
+        )
+        track_event(session, "download_scenarios")
+      },
+      contentType = "application/zip"
+    )
   })
 }

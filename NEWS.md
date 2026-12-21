@@ -7,6 +7,7 @@
 * On the fetch calculation and model application pages of the app, clicking a point on the map selects its row in the table, and selecting a row circles its point on the map. The model results table now shows the identifier columns first (FishEcologyScience/SAVM#24).
 * The deployed app can record anonymous usage events (sessions, fetch, depth, and model runs, and downloads) in a Google Sheet; tracking is off unless the `production` configuration is active and `SAVM_TRACKING_URL` is set. See `inst/tracking/README.md` (FishEcologyScience/SAVM#17).
 * A new Scenarios page saves complete runs (water polygon, depth, model, and their results) as scenarios, once the model results are up to date with fetch and depth. Up to five scenarios, one of them the base, are kept for the session; they are cleared when new data is loaded (FishEcologyScience/SAVM#18).
+* The Scenarios page compares the saved scenarios: a map that switches between scenarios, the distribution of predicted cover for each, the changes of each point from the base (moved to land, SAV gained or lost, cover up or down), and a download of all scenarios in one table (FishEcologyScience/SAVM#18).
 * `read_sav()` now passes `crs_input` on to `read_sav_csv()`, so the Input CRS chosen in the app applies to CSV files; they were always read as EPSG:4326.
 
 

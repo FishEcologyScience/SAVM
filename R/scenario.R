@@ -109,3 +109,91 @@ scenario_summary <- function(scenario) {
     mean_cover = if (all(is.na(cover))) NA_real_ else mean(cover, na.rm = TRUE)
   )
 }
+
+
+#' The points of a scenario, for comparison
+#'
+#' @param scenario A scenario, from `new_scenario()`
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return An sf object, one row per point: the identifier columns,
+#' `in_water` (`NA` when fetch was not calculated), `fetch_km`, `depth_m`,
+#' `presence`, and `cover`, the last two after the post-hoc treatment
+#' @noRd
+scenario_points <- function(scenario, id_cols = "id_point") {
+  results <- scenario$results
+  outsider <- if (is.null(scenario$fetch_mean)) {
+    NA
+  } else {
+    scenario$fetch_mean$outsider[
+      match(results$id_point, scenario$fetch_mean$id_point)
+    ]
+  }
+  value <- function(col) {
+    if (col %in% names(results)) results[[col]] else NA_real_
+  }
+  out <- results[intersect(id_cols, names(results))]
+  out$in_water <- !outsider
+  out$fetch_km <- value("sav_fetch_km")
+  out$depth_m <- value("sav_depth_m")
+  out$presence <- value("sav_pa_post_hoc")
+  out$cover <- value("sav_cover_post_hoc")
+  out
+}
+
+
+#' Compare a scenario with the base, point by point
+#'
+#' @description Matches the points of the two scenarios by `id_point` and
+#' labels the change of each point, in this order of precedence: moved to
+#' land, moved to water, SAV gained, SAV lost, cover up or down by at least
+#' one percentage point, no change.
+#'
+#' @param base,scenario Scenarios, from `new_scenario()`
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return A data frame, one row per point: the identifier columns, the
+#' fetch, presence, and cover of the base and of the scenario, and `change`
+#' @noRd
+compare_to_base <- function(base, scenario, id_cols = "id_point") {
+  b <- sf::st_drop_geometry(scenario_points(base, id_cols))
+  s <- sf::st_drop_geometry(scenario_points(scenario, id_cols))
+  s <- s[match(b$id_point, s$id_point), ]
+
+  change <- rep("No change", nrow(b))
+  cover_diff <- s$cover - b$cover
+  change[!is.na(cover_diff) & cover_diff <= -1] <- "Cover down"
+  change[!is.na(cover_diff) & cover_diff >= 1] <- "Cover up"
+  change[b$presence %in% 1 & s$presence %in% 0] <- "SAV lost"
+  change[b$presence %in% 0 & s$presence %in% 1] <- "SAV gained"
+  change[b$in_water %in% FALSE & s$in_water %in% TRUE] <- "Moved to water"
+  change[b$in_water %in% TRUE & s$in_water %in% FALSE] <- "Moved to land"
+
+  data.frame(
+    b[intersect(id_cols, names(b))],
+    fetch_km_base = b$fetch_km,
+    fetch_km_scenario = s$fetch_km,
+    presence_base = b$presence,
+    presence_scenario = s$presence,
+    cover_base = b$cover,
+    cover_scenario = s$cover,
+    change = change,
+    check.names = FALSE
+  )
+}
+
+
+#' All scenarios in one table, for export
+#'
+#' @param scenarios The saved scenarios, a named list
+#' @param id_cols Identifier column names, as returned by `id_columns()`
+#' @return A data frame: column `scenario`, then the columns of
+#' `build_export_data()` for each scenario, one row per scenario and point
+#' @noRd
+scenarios_export_data <- function(scenarios, id_cols = "id_point") {
+  tables <- lapply(scenarios, function(scenario) {
+    data <- build_export_data(scenario$results, id_cols)
+    data.frame(scenario = scenario$name, data, check.names = FALSE)
+  })
+  out <- dplyr::bind_rows(tables)
+  rownames(out) <- NULL
+  out
+}
