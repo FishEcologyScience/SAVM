@@ -623,15 +623,20 @@ mod_results_viz_server <- function(id, app_data) {
 
       summary_items <- list()
 
-      # Model type and predictions
+      # Models used
       summary_items[[length(summary_items) + 1]] <- p(
-        strong("Model type:"),
-        params$model_type
+        strong("Presence/absence model:"),
+        model_method_label(params$method_pa)
       )
 
       summary_items[[length(summary_items) + 1]] <- p(
-        strong("Prediction types:"),
-        paste(params$prediction_types, collapse = ", ")
+        strong("Cover model:"),
+        model_method_label(params$method_cover)
+      )
+
+      summary_items[[length(summary_items) + 1]] <- p(
+        strong("Presence threshold:"),
+        params$pa_threshold
       )
 
       # Results summary
@@ -651,10 +656,18 @@ mod_results_viz_server <- function(id, app_data) {
         )
       }
 
-      summary_items[[length(summary_items) + 1]] <- p(
-        strong("Vmax model:"),
-        params$vmax_model
-      )
+      # Vmax applies only when Secchi depth is used
+      if (isTRUE(params$use_secchi)) {
+        vmax_labels <- c(
+          model_a = "Model A (Quebec + International lakes)",
+          model_b = "Model B (Quebec lakes only)",
+          custom = "Custom"
+        )
+        summary_items[[length(summary_items) + 1]] <- p(
+          strong("Vmax model:"),
+          vmax_labels[[params$vmax_model]]
+        )
+      }
 
       tagList(summary_items)
     })

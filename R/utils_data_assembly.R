@@ -661,3 +661,22 @@ results_status <- function(app_data) {
   }
   status(TRUE, "The model results are up to date.")
 }
+
+
+#' Name of a model method, as the model page shows it
+#'
+#' @param method Method code of `sav_model()`: `"rf"`, `"gam"`, or `"lmm"`
+#' @return The name, or `method` itself when it is not a known code
+#' @noRd
+model_method_label <- function(method) {
+  labels <- c(
+    rf = "Random Forest",
+    lmm = "LMM",
+    gam = "GAM"
+  )
+  if (length(method) == 1 && method %in% names(labels)) {
+    labels[[method]]
+  } else {
+    as.character(method)
+  }
+}
