@@ -5,6 +5,7 @@
 #' @noRd
 #'
 globalVariables(c(
+  ".data",
   "cardinal_direction",
   "direction",
   "fetch",

@@ -1,0 +1,51 @@
+---
+title: "SAV scenario comparison"
+format:
+  typst:
+    papersize: us-letter
+    margin:
+      x: 2cm
+      y: 2cm
+    fontsize: 10pt
+---
+
+<!--
+Template of the scenario comparison report, rendered by
+render_scenario_report(). It holds the layout, the headings, and the fixed
+text; the function writes the files it includes (_*.md) and the figures
+(*.png) next to it, and sets the subtitle. To brand the report, add a Typst
+format extension under _extensions/ and change `format` above, or pass the
+format to render_scenario_report().
+-->
+
+{{< include _intro.md >}}
+
+## Summary
+
+{{< include _summary.md >}}
+
+Points with SAV: points predicted present after the post-hoc treatment. Mean cover: mean predicted cover after the post-hoc treatment, over the points in the water.
+
+## Changes from the base
+
+{{< include _changes.md >}}
+
+## Settings
+
+{{< include _settings.md >}}
+
+{{< pagebreak >}}
+
+## Distribution of predicted cover
+
+Predicted SAV cover of the points in the water.
+
+![](distribution.png){width=100%}
+
+{{< pagebreak >}}
+
+## Maps
+
+Predicted SAV cover after the post-hoc treatment; points on land in grey.
+
+{{< include _maps.md >}}

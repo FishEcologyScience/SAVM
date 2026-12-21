@@ -22,6 +22,7 @@ Events:
 - `download_plot`: a plot download.
 - `scenario_saved`: a run saved as a scenario.
 - `download_scenarios`: the download of all scenarios.
+- `download_report`: the PDF report of the scenarios.
 
 ## Turning tracking on
 

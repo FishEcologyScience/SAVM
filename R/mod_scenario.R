@@ -203,6 +203,16 @@ mod_scenario_ui <- function(id) {
       # the boxes inside its tabs
     )$find(".card-tools")$filter(function(x, i) i == 1)$prepend(
       tags$a(
+        id = ns("download_report"),
+        class = "btn btn-tool shiny-download-link",
+        href = "",
+        target = "_blank",
+        download = NA,
+        title = "Summaries, settings, distributions, and maps of all scenarios",
+        icon("file-pdf"),
+        "Report (PDF)"
+      ),
+      tags$a(
         id = ns("download_scenarios"),
         class = "btn btn-tool shiny-download-link",
         href = "",
@@ -643,6 +653,42 @@ mod_scenario_server <- function(id, app_data) {
         class = "cell-border stripe"
       )
     })
+
+    output$download_report <- downloadHandler(
+      filename = function() {
+        paste0("sav_scenarios_report_", Sys.Date(), ".pdf")
+      },
+      content = function(file) {
+        req(length(scenarios()) > 0)
+        shinycssloaders::showPageSpinner(
+          background = "#cccccccc",
+          color = "#333333",
+          caption = "Writing the report",
+          image = "www/img/insil.gif",
+          image.width = "200",
+          image.height = "200"
+        )
+        on.exit(shinycssloaders::hidePageSpinner(), add = TRUE)
+        tryCatch(
+          render_scenario_report(
+            scenarios(),
+            base()$name,
+            file,
+            id_columns(app_data)
+          ),
+          error = function(e) {
+            showNotification(
+              paste("The report could not be written:", conditionMessage(e)),
+              type = "error",
+              duration = 10
+            )
+            stop(e)
+          }
+        )
+        track_event(session, "download_report")
+      },
+      contentType = "application/pdf"
+    )
 
     output$download_scenarios <- downloadHandler(
       filename = function() {

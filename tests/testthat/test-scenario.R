@@ -136,5 +136,35 @@ withr::with_options(
       created <- setdiff(names(export), setdiff(user_cols, "id_point"))
       expect_setequal(column_descriptions(created)$column, created)
     })
+
+    test_that("render_scenario_report() writes a PDF of the scenarios", {
+      skip_if_not(nzchar(Sys.which("quarto")), "Quarto is not installed")
+      skip_on_cran()
+
+      pdf <- tempfile(fileext = ".pdf")
+      render_scenario_report(
+        list(Base = base, Infill = modified),
+        "Base",
+        pdf
+      )
+      expect_true(file.exists(pdf))
+      expect_identical(readBin(pdf, "raw", 4), charToRaw("%PDF"))
+    })
+
+    test_that("the report tables have readable headers and escape user text", {
+      counts <- change_counts_table(list(Base = base, Infill = modified))
+      expect_identical(names(counts)[1:3], c("Scenario", "Moved to land", "Moved to water"))
+      expect_identical(counts$`Moved to land`, 1L)
+
+      settings <- scenario_settings_table(list(Base = base, Infill = modified))
+      expect_identical(names(settings), c("Setting", "Base", "Infill"))
+      expect_identical(settings$Infill[1], "modified.gpkg")
+
+      expect_identical(md_escape("Site_1 | *A*"), "Site\\_1 \\| \\*A\\*")
+      expect_identical(
+        md_table(data.frame(a = "x", b = 1)),
+        c("| a | b |", "|:---|---:|", "| x | 1 |")
+      )
+    })
   }
 )
