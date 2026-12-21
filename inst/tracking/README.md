@@ -20,6 +20,7 @@ Events:
 - `download_fetch`: the fetch download of the fetch calculation page.
 - `download_results_csv`, `download_results_gpkg`, `download_results_shp`: a results download (zipped CSV, GeoPackage, or zipped shapefile).
 - `download_plot`: a plot download.
+- `scenario_saved`: a run saved as a scenario.
 
 ## Turning tracking on
 

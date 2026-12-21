@@ -304,7 +304,14 @@ mod_model_apply_ui <- function(id) {
               ),
               hr(),
               h4("Model Results Table"),
-              DT::DTOutput(ns("model_table"))
+              DT::DTOutput(ns("model_table")),
+              br(),
+              actionButton(
+                ns("go_to_scenarios"),
+                "Save this run as a scenario",
+                class = "btn-outline-primary",
+                icon = icon("layer-group")
+              )
             )
           )
         )
@@ -579,6 +586,11 @@ mod_model_apply_server <- function(id, app_data, app_session) {
           duration = 3
         )
       }
+    })
+
+    # Scenarios are saved on their own page
+    observeEvent(input$go_to_scenarios, {
+      bs4Dash::updateTabItems(app_session, "sidebar", "scenarios")
     })
 
     # Clear results

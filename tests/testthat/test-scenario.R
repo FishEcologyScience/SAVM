@@ -1,0 +1,114 @@
+withr::with_options(
+  list(savm.verbose = "quiet"),
+  {
+    # Lake Erie points, two in the water and two on land
+    le_in_out <- system.file(
+      "example",
+      "le_in_out.geojson",
+      package = "SAVM"
+    ) |>
+      sf::st_read(quiet = TRUE)
+    le_bound <- system.file("example", "lake_erie.gpkg", package = "SAVM") |>
+      sf::st_read(quiet = TRUE) |>
+      sf::st_transform(3857)
+
+    coords <- sf::st_coordinates(le_in_out)
+    temp_csv <- tempfile(fileext = ".csv")
+    utils::write.csv(
+      data.frame(
+        longitude = coords[, 1],
+        latitude = coords[, 2],
+        depth_m = c(2, 4, 6, 8)
+      ),
+      temp_csv,
+      row.names = FALSE
+    )
+    original_data <- process_input_data(temp_csv, "csv", crs_output = 3857)
+    t0 <- as.POSIXct("2027-01-05 10:00:00", tz = "UTC")
+
+    # A complete run on a water polygon, as the app records it
+    run <- function(polygon, polygon_name) {
+      fetch_results <- compute_fetch(
+        original_data$points,
+        polygon,
+        max_dist = 10,
+        n_bearings = 8
+      )
+      app_data <- list(
+        original_data = original_data,
+        data_timestamp = t0,
+        fetch_results = fetch_results,
+        fetch_calculated = TRUE,
+        fetch_timestamp = t0 + 60,
+        fetch_params = list(
+          polygon = polygon,
+          polygon_name = polygon_name,
+          max_dist = 10,
+          n_bearings = 8,
+          used_wind_weights = FALSE,
+          wind_weights = NULL
+        ),
+        depth_results = NULL,
+        depth_extracted = FALSE,
+        model_timestamp = t0 + 120
+      )
+      app_data$model_results <- suppressWarnings(
+        sav_model(
+          assemble_modeling_data(app_data),
+          depth = "depth_m",
+          fetch = "fetch_km"
+        )
+      )
+      app_data$model_params <- list(
+        method_pa = "rf",
+        method_cover = "rf",
+        pa_threshold = 0.5,
+        data_timestamp = t0,
+        fetch_timestamp = t0 + 60,
+        depth_timestamp = NULL,
+        n_points_modeled = 4L
+      )
+      app_data
+    }
+
+    # The scenario: the first water point is now on land
+    point_1 <- sf::st_buffer(original_data$points[1, ], 2000)
+    le_modified <- suppressWarnings(sf::st_difference(le_bound, point_1))
+
+    base <- new_scenario(run(le_bound, "lake_erie.gpkg"), "Base")
+    modified <- new_scenario(run(le_modified, "modified.gpkg"), "Infill")
+
+    test_that("new_scenario() keeps the settings and results, not the transects", {
+      expect_identical(base$name, "Base")
+      expect_identical(base$fetch_params$polygon_name, "lake_erie.gpkg")
+      expect_s3_class(base$results, "sf")
+      expect_identical(nrow(base$results), 4L)
+      expect_identical(names(base$results)[1], "id_point")
+      expect_null(base$transect_lines)
+      expect_false("geometry" %in% names(base$fetch_mean))
+    })
+
+    test_that("same_settings_as() finds a saved scenario with the same settings", {
+      again <- new_scenario(run(le_bound, "lake_erie.gpkg"), "Again")
+      again$model_params$fetch_timestamp <- t0 + 600
+
+      expect_identical(same_settings_as(again, list(Base = base)), "Base")
+      expect_null(same_settings_as(modified, list(Base = base)))
+      expect_null(same_settings_as(base, list()))
+    })
+
+    test_that("scenario_summary() counts points in water, on land, and with SAV", {
+      summary_base <- scenario_summary(base)
+      summary_modified <- scenario_summary(modified)
+
+      expect_identical(summary_base$n_points, 4L)
+      expect_identical(c(summary_base$n_water, summary_base$n_land), c(2L, 2L))
+      expect_identical(
+        c(summary_modified$n_water, summary_modified$n_land),
+        c(1L, 3L)
+      )
+      expect_identical(summary_modified$water_polygon, "modified.gpkg")
+      expect_true(summary_base$n_sav <= summary_base$n_water)
+    })
+  }
+)

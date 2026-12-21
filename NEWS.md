@@ -6,6 +6,7 @@
 * Every column the app creates is described in a data dictionary, shown in the Data Explorer, on hover over a column name and in a "Column descriptions" window opened from the table's title bar, and included in every download: as a CSV file in the zipped CSV and shapefile downloads, and as a `column_descriptions` layer in the GeoPackage. The results CSV download is now a ZIP archive, and the shapefile columns created by the app take fixed short names, such as `sav_cv_ph` for `sav_cover_post_hoc` (FishEcologyScience/SAVM#22).
 * On the fetch calculation and model application pages of the app, clicking a point on the map selects its row in the table, and selecting a row circles its point on the map. The model results table now shows the identifier columns first (FishEcologyScience/SAVM#24).
 * The deployed app can record anonymous usage events (sessions, fetch, depth, and model runs, and downloads) in a Google Sheet; tracking is off unless the `production` configuration is active and `SAVM_TRACKING_URL` is set. See `inst/tracking/README.md` (FishEcologyScience/SAVM#17).
+* A new Scenarios page saves complete runs (water polygon, depth, model, and their results) as scenarios, once the model results are up to date with fetch and depth. Up to five scenarios, one of them the base, are kept for the session; they are cleared when new data is loaded (FishEcologyScience/SAVM#18).
 * `read_sav()` now passes `crs_input` on to `read_sav_csv()`, so the Input CRS chosen in the app applies to CSV files; they were always read as EPSG:4326.
 
 

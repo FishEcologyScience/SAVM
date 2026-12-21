@@ -96,6 +96,11 @@ app_ui <- function(request) {
             tabName = "results",
             icon = icon("chart-line")
           ),
+          bs4Dash::menuItem(
+            "Scenarios",
+            tabName = "scenarios",
+            icon = icon("layer-group")
+          ),
           br(),
           bs4Dash::menuItem(
             "Help",
@@ -175,6 +180,10 @@ app_ui <- function(request) {
           bs4Dash::tabItem(
             tabName = "results",
             mod_results_viz_ui("results_viz_1")
+          ),
+          bs4Dash::tabItem(
+            tabName = "scenarios",
+            mod_scenario_ui("scenario_1")
           ),
           bs4Dash::tabItem(
             tabName = "help",

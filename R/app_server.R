@@ -26,6 +26,10 @@ app_server <- function(input, output, session) {
     depth_results = NULL,
     model_results = NULL,
 
+    # Saved scenarios, a named list, and the name of the base scenario
+    scenarios = list(),
+    base_scenario = NULL,
+
     # Calculation metadata
     fetch_params = NULL,
     depth_params = NULL,
@@ -53,6 +57,7 @@ app_server <- function(input, output, session) {
   mod_depth_extract_server("depth_extract_1", app_data, app_session = session)
   mod_model_apply_server("model_apply_1", app_data, app_session = session)
   mod_results_viz_server("results_viz_1", app_data)
+  mod_scenario_server("scenario_1", app_data)
   mod_input_tab_server("input_tab_1", app_data)
 
   observeEvent(
