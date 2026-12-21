@@ -17,8 +17,8 @@ Events:
 
 - `session_start`: a session opens.
 - `fetch_run`, `depth_run`, `model_run`: a fetch calculation, depth extraction, or model application succeeds.
-- `download_fetch_mean`, `download_fetch_bearings`: a fetch download from the fetch calculation page.
-- `download_results_csv`, `download_results_gpkg`, `download_results_shp`: a results download.
+- `download_fetch`: the fetch download of the fetch calculation page.
+- `download_results_csv`, `download_results_gpkg`, `download_results_shp`: a results download (zipped CSV, GeoPackage, or zipped shapefile).
 - `download_plot`: a plot download.
 
 ## Turning tracking on
@@ -44,3 +44,5 @@ Add a tab to the sheet and use a pivot table on `events`, or this formula, which
 ```
 
 Sessions that stopped at fetch are the `session` values with a `fetch_run` row and no `model_run` row.
+
+A `session_start` row counts a page load, and the hosting platform can load the app more than once per visit. To count visits, count the sessions that ran something, such as a `fetch_run`.

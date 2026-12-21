@@ -203,25 +203,15 @@ mod_fetch_calc_ui <- function(id) {
               h4("Fetch Results Table"),
               DT::DTOutput(ns("fetch_table")),
               br(),
-              fluidRow(
-                column(
-                  6,
-                  downloadButton(
-                    ns("download_fetch_mean"),
-                    "Mean Fetch per Point (CSV)",
-                    class = "btn-success btn-block",
-                    icon = icon("download")
-                  )
-                ),
-                column(
-                  6,
-                  downloadButton(
-                    ns("download_fetch_bearings"),
-                    "Fetch per Bearing (CSV)",
-                    class = "btn-success btn-block",
-                    icon = icon("download")
-                  )
-                )
+              helpText(
+                "The download holds two CSV files, the mean fetch per point",
+                "and the fetch per bearing, with their column descriptions."
+              ),
+              downloadButton(
+                ns("download_fetch"),
+                "Download Fetch Results (CSV)",
+                class = "btn-success btn-block",
+                icon = icon("download")
               )
             )
           )
@@ -677,35 +667,24 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
       })
     )
 
-    # Fetch downloads
-    output$download_fetch_mean <- downloadHandler(
+    # Fetch download: both tables and their column descriptions
+    output$download_fetch <- downloadHandler(
       filename = function() {
-        paste0("sav_fetch_mean_", Sys.Date(), ".csv")
+        paste0("sav_fetch_", Sys.Date(), ".zip")
       },
       content = function(file) {
         req(app_data$fetch_results)
-        utils::write.csv(
-          build_fetch_exports(app_data)$mean,
-          file,
-          row.names = FALSE
+        exports <- build_fetch_exports(app_data)
+        write_export_zip(
+          list(
+            sav_fetch_mean.csv = exports$mean,
+            sav_fetch_bearings.csv = exports$bearings
+          ),
+          file
         )
-        track_event(session, "download_fetch_mean")
-      }
-    )
-
-    output$download_fetch_bearings <- downloadHandler(
-      filename = function() {
-        paste0("sav_fetch_bearings_", Sys.Date(), ".csv")
+        track_event(session, "download_fetch")
       },
-      content = function(file) {
-        req(app_data$fetch_results)
-        utils::write.csv(
-          build_fetch_exports(app_data)$bearings,
-          file,
-          row.names = FALSE
-        )
-        track_event(session, "download_fetch_bearings")
-      }
+      contentType = "application/zip"
     )
   })
 }

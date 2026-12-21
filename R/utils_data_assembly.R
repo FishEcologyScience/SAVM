@@ -456,3 +456,166 @@ combine_results <- function(model_results, input_data, id_cols = "id_point") {
 
   order_id_first(cbind(model_prefixed, input_df), id_cols)
 }
+
+
+#' Describe the columns created by the app
+#'
+#' @description Returns the rows of the column dictionary,
+#' `inst/extdata/column_dictionary.csv`, for the columns given, in their
+#' order. Columns of the uploaded file are not in the dictionary and are
+#' left out.
+#'
+#' @param columns Column names
+#' @param shapefile Whether to keep the column `shapefile_name`, the short
+#' name of each column in the shapefile export
+#' @return A data frame with columns `column`, `unit`, and `description`,
+#' and `shapefile_name` if `shapefile` is `TRUE`
+#' @noRd
+column_descriptions <- function(columns, shapefile = FALSE) {
+  dictionary <- utils::read.csv(
+    app_sys("extdata", "column_dictionary.csv"),
+    colClasses = "character",
+    na.strings = character(0)
+  )
+  out <- dictionary[match(intersect(columns, dictionary$column), dictionary$column), ]
+  rownames(out) <- NULL
+  if (!shapefile) {
+    out$shapefile_name <- NULL
+  }
+  out
+}
+
+
+#' Write tables and their column descriptions to a ZIP archive
+#'
+#' @param tables Named list of data frames; names are the CSV file names
+#' @param file Path of the ZIP archive
+#' @noRd
+write_export_zip <- function(tables, file) {
+  tmp_dir <- tempfile("export_")
+  dir.create(tmp_dir)
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+
+  for (name in names(tables)) {
+    utils::write.csv(tables[[name]], file.path(tmp_dir, name), row.names = FALSE)
+  }
+  columns <- unique(unlist(lapply(tables, names)))
+  utils::write.csv(
+    column_descriptions(columns),
+    file.path(tmp_dir, "column_descriptions.csv"),
+    row.names = FALSE
+  )
+  utils::zip(zipfile = file, files = list.files(tmp_dir, full.names = TRUE), flags = "-jq")
+}
+
+
+#' Write results to a GeoPackage, with a layer of column descriptions
+#'
+#' @param data An sf object of results
+#' @param file Path of the GeoPackage
+#' @noRd
+write_results_gpkg <- function(data, file) {
+  if (!inherits(data, "sf")) {
+    stop("Data is not a spatial object", call. = FALSE)
+  }
+  sf::st_write(
+    data,
+    file,
+    layer = "sav_results",
+    delete_dsn = file.exists(file),
+    quiet = TRUE
+  )
+  sf::st_write(
+    column_descriptions(names(data)),
+    file,
+    layer = "column_descriptions",
+    append = TRUE,
+    quiet = TRUE
+  )
+}
+
+
+#' Write results to a zipped shapefile, with their column descriptions
+#'
+#' @description The columns created by the app take the short names of the
+#' column dictionary, so that they are the same on every run; the columns of
+#' the uploaded file are shortened by the ESRI Shapefile driver.
+#'
+#' @param data An sf object of results
+#' @param file Path of the ZIP archive
+#' @noRd
+write_results_shapefile <- function(data, file) {
+  if (!inherits(data, "sf")) {
+    stop("Data is not a spatial object", call. = FALSE)
+  }
+  descriptions <- column_descriptions(names(data), shapefile = TRUE)
+  descriptions <- descriptions[nzchar(descriptions$shapefile_name), ]
+  names(data)[match(descriptions$column, names(data))] <-
+    descriptions$shapefile_name
+
+  tmp_dir <- tempfile("shp_export_")
+  dir.create(tmp_dir)
+  on.exit(unlink(tmp_dir, recursive = TRUE), add = TRUE)
+
+  sf::st_write(
+    data,
+    file.path(tmp_dir, "sav_results_spatial.shp"),
+    driver = "ESRI Shapefile",
+    quiet = TRUE
+  )
+  utils::write.csv(
+    descriptions,
+    file.path(tmp_dir, "column_descriptions.csv"),
+    row.names = FALSE
+  )
+  utils::zip(zipfile = file, files = list.files(tmp_dir, full.names = TRUE), flags = "-jq")
+}
+
+
+#' Table header with the column descriptions as tooltips
+#'
+#' @description Builds the `container` of a DT table whose header cells show
+#' the description and unit of each column the app creates on hover. Columns
+#' of the uploaded file get a plain header.
+#'
+#' @param columns Column names of the table
+#' @param rownames Whether the table shows row names
+#' Pass `described_header_callback()` as the `callback` of the table to show
+#' the descriptions as Bootstrap tooltips, which appear at once and in every
+#' browser.
+#'
+#' @return An HTML table tag for `DT::datatable(container = )`
+#' @noRd
+described_header <- function(columns, rownames = TRUE) {
+  descriptions <- column_descriptions(columns)
+  tooltips <- ifelse(
+    nzchar(descriptions$unit),
+    paste0(descriptions$description, " Unit: ", descriptions$unit, "."),
+    descriptions$description
+  )
+  names(tooltips) <- descriptions$column
+
+  cells <- lapply(columns, function(col) {
+    if (col %in% names(tooltips)) {
+      tags$th(col, title = tooltips[[col]], class = "sav-described-column")
+    } else {
+      tags$th(col)
+    }
+  })
+  if (rownames) {
+    cells <- c(list(tags$th("")), cells)
+  }
+  tags$table(tags$thead(tags$tr(cells)))
+}
+
+
+#' DT callback that turns the header descriptions into Bootstrap tooltips
+#' @noRd
+described_header_callback <- function() {
+  DT::JS(
+    "$(table.table().header())",
+    "  .find('th.sav-described-column')",
+    "  .tooltip({container: 'body', placement: 'top'});",
+    "return table;"
+  )
+}

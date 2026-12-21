@@ -375,13 +375,26 @@ mod_results_viz_ui <- function(id) {
                 ),
                 column(
                   9,
-                  bs4Dash::box(
-                    title = "Interactive Data Table",
-                    status = "info",
-                    solidHeader = TRUE,
-                    width = NULL,
-                    DT::DTOutput(ns("data_table"))
-                  )
+                  # The column descriptions button sits in the box tools,
+                  # next to the collapse button
+                  htmltools::tagQuery(
+                    bs4Dash::box(
+                      title = "Interactive Data Table",
+                      status = "info",
+                      solidHeader = TRUE,
+                      width = NULL,
+                      DT::DTOutput(ns("data_table"))
+                    )
+                  )$find(".card-tools")$prepend(
+                    tags$button(
+                      id = ns("show_column_descriptions"),
+                      type = "button",
+                      class = "btn btn-tool action-button",
+                      title = "Describe the columns of the table",
+                      icon("circle-info"),
+                      "Column descriptions"
+                    )
+                  )$allTags()
                 )
               )
             )
@@ -956,9 +969,9 @@ mod_results_viz_server <- function(id, app_data) {
     })
 
     # Data table
-    output$data_table <- DT::renderDT({
+    # Data Explorer table: the displayed columns, rounded
+    table_data <- reactive({
       req(viz_data())
-
       data <- viz_data()
 
       # Convert sf to data.frame for table
@@ -986,10 +999,16 @@ mod_results_viz_server <- function(id, app_data) {
         )
 
       # Ensure the identifier columns come first when present
-      table_data <- order_id_first(table_data, id_columns(app_data))
+      order_id_first(table_data, id_columns(app_data))
+    })
+
+    output$data_table <- DT::renderDT({
+      data <- table_data()
 
       DT::datatable(
-        table_data,
+        data,
+        container = described_header(names(data)),
+        callback = described_header_callback(),
         options = list(
           pageLength = 15,
           dom = "frtip",
@@ -997,6 +1016,34 @@ mod_results_viz_server <- function(id, app_data) {
         ),
         class = "cell-border stripe",
         filter = "top"
+      )
+    })
+
+    # Column descriptions of the displayed columns
+    observeEvent(input$show_column_descriptions, {
+      showModal(
+        modalDialog(
+          title = "Column descriptions",
+          p(
+            "The columns of the table that the app creates. The other columns",
+            "come from your uploaded file, unchanged. Hover over a column name",
+            "in the table to see its description. Each download includes",
+            "these descriptions."
+          ),
+          DT::DTOutput(ns("column_descriptions")),
+          size = "l",
+          easyClose = TRUE,
+          footer = modalButton("Close")
+        )
+      )
+    })
+
+    output$column_descriptions <- DT::renderDT({
+      DT::datatable(
+        column_descriptions(names(table_data())),
+        rownames = FALSE,
+        options = list(pageLength = 25, dom = "t", scrollX = TRUE),
+        class = "cell-border stripe"
       )
     })
 
@@ -1037,140 +1084,56 @@ mod_results_viz_server <- function(id, app_data) {
 
     output$download_data <- downloadHandler(
       filename = function() {
-        paste0("sav_results_data_", Sys.Date(), ".csv")
+        paste0("sav_results_", Sys.Date(), ".zip")
       },
       content = function(file) {
         req(viz_data())
-
-        export_data <- build_export_data(viz_data(), id_columns(app_data))
-
-        utils::write.csv(export_data, file, row.names = FALSE)
+        write_export_zip(
+          list(
+            sav_results_data.csv = build_export_data(
+              viz_data(),
+              id_columns(app_data)
+            )
+          ),
+          file
+        )
         track_event(session, "download_results_csv")
-      }
+      },
+      contentType = "application/zip"
     )
 
-    # Download handler for spatial data (GPKG)
-    output$download_spatial <- downloadHandler(
+    # GeoPackage, with a layer of column descriptions
+    download_gpkg <- downloadHandler(
       filename = function() {
         paste0("sav_results_spatial_", Sys.Date(), ".gpkg")
       },
       content = function(file) {
         req(viz_data())
-
-        data <- viz_data()
-
-        # Ensure it's an sf object
-        if (!inherits(data, "sf")) {
-          stop("Data is not a spatial object", call. = FALSE)
-        }
-
-        # Write as GeoPackage
-        sf::st_write(data, file, driver = "GPKG", delete_dsn = TRUE)
+        write_results_gpkg(viz_data(), file)
         track_event(session, "download_results_gpkg")
       }
     )
+    output$download_spatial <- download_gpkg
+    output$download_spatial_2 <- download_gpkg
 
-    # Download handler for spatial data (GPKG)
-    output$download_spatial_2 <- downloadHandler(
-      filename = function() {
-        paste0("sav_results_spatial_", Sys.Date(), ".gpkg")
-      },
-      content = function(file) {
-        req(viz_data())
-
-        data <- viz_data()
-
-        # Ensure it's an sf object
-        if (!inherits(data, "sf")) {
-          stop("Data is not a spatial object", call. = FALSE)
-        }
-
-        # Write as GeoPackage
-        sf::st_write(data, file, driver = "GPKG", delete_dsn = TRUE)
-        track_event(session, "download_results_gpkg")
-      }
-    )
-
-    output$download_shapefile <- downloadHandler(
+    # Zipped shapefile, with the column descriptions
+    download_shp <- downloadHandler(
       filename = function() {
         paste0("sav_results_spatial_", Sys.Date(), ".zip")
       },
       content = function(file) {
         req(viz_data())
-
-        data <- viz_data()
-
-        if (!inherits(data, "sf")) {
-          stop("Data is not a spatial object", call. = FALSE)
-        }
-
         showNotification(
-          "Shapefile export: field names may be abbreviated by the ESRI Shapefile driver.",
+          "Shapefile export: the names of your own columns may be shortened to 10 characters.",
           type = "warning",
           duration = 6
         )
-
-        tmp_dir <- tempfile("shp_export_")
-        dir.create(tmp_dir)
-
-        shp_path <- file.path(tmp_dir, "sav_results_spatial.shp")
-        sf::st_write(
-          data,
-          shp_path,
-          driver = "ESRI Shapefile",
-          delete_dsn = TRUE
-        )
-
-        shp_files <- list.files(
-          tmp_dir,
-          pattern = "sav_results_spatial",
-          full.names = TRUE
-        )
-        utils::zip(zipfile = file, files = shp_files, flags = "-j")
+        write_results_shapefile(viz_data(), file)
         track_event(session, "download_results_shp")
       },
       contentType = "application/zip"
     )
-
-    output$download_shapefile_2 <- downloadHandler(
-      filename = function() {
-        paste0("sav_results_spatial_", Sys.Date(), ".zip")
-      },
-      content = function(file) {
-        req(viz_data())
-
-        data <- viz_data()
-
-        if (!inherits(data, "sf")) {
-          stop("Data is not a spatial object", call. = FALSE)
-        }
-
-        showNotification(
-          "Shapefile export: field names may be abbreviated by the ESRI Shapefile driver.",
-          type = "warning",
-          duration = 6
-        )
-
-        tmp_dir <- tempfile("shp_export_")
-        dir.create(tmp_dir)
-
-        shp_path <- file.path(tmp_dir, "sav_results_spatial.shp")
-        sf::st_write(
-          data,
-          shp_path,
-          driver = "ESRI Shapefile",
-          delete_dsn = TRUE
-        )
-
-        shp_files <- list.files(
-          tmp_dir,
-          pattern = "sav_results_spatial",
-          full.names = TRUE
-        )
-        utils::zip(zipfile = file, files = shp_files, flags = "-j")
-        track_event(session, "download_results_shp")
-      },
-      contentType = "application/zip"
-    )
+    output$download_shapefile <- download_shp
+    output$download_shapefile_2 <- download_shp
   })
 }

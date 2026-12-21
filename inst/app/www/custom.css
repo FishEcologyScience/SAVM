@@ -23,3 +23,8 @@
   background-color: #00000066 !important;
   color: #fff !important;
 }
+/* Data Explorer: column descriptions */
+th.sav-described-column {
+  text-decoration: underline dotted;
+  cursor: help;
+}
