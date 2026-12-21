@@ -480,6 +480,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
             n_bearings = input$n_bearings,
             used_wind_weights = !is.null(wind_weights)
           )
+          track_event(session, "fetch_run", n_points = nrow(points))
 
           showNotification(
             "Fetch calculation completed successfully!",
@@ -688,6 +689,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
           file,
           row.names = FALSE
         )
+        track_event(session, "download_fetch_mean")
       }
     )
 
@@ -702,6 +704,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
           file,
           row.names = FALSE
         )
+        track_event(session, "download_fetch_bearings")
       }
     )
   })

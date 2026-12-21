@@ -523,6 +523,7 @@ mod_model_apply_server <- function(id, app_data, app_session) {
         app_data$model_results <- result
         app_data$model_applied <- TRUE
         app_data$model_timestamp <- Sys.time()
+        track_event(session, "model_run", n_points = nrow(result))
 
         # Store model parameters for reference
         app_data$model_params <- list(

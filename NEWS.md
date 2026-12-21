@@ -4,6 +4,7 @@
 * The app lets users choose an identifier column when they upload point data; it comes first in the Data Explorer and in every export (FishEcologyScience/SAVM#23).
 * The fetch calculation page of the app offers two CSV downloads once fetch is calculated: the mean fetch per point, and the fetch for each bearing of each point in the water (FishEcologyScience/SAVM#16).
 * On the fetch calculation and model application pages of the app, clicking a point on the map selects its row in the table, and selecting a row circles its point on the map. The model results table now shows the identifier columns first (FishEcologyScience/SAVM#24).
+* The deployed app can record anonymous usage events (sessions, fetch, depth, and model runs, and downloads) in a Google Sheet; tracking is off unless the `production` configuration is active and `SAVM_TRACKING_URL` is set. See `inst/tracking/README.md` (FishEcologyScience/SAVM#17).
 * `read_sav()` now passes `crs_input` on to `read_sav_csv()`, so the Input CRS chosen in the app applies to CSV files; they were always read as EPSG:4326.
 
 

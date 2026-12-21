@@ -281,6 +281,7 @@ mod_depth_extract_server <- function(id, app_data, app_session) {
         app_data$depth_results <- values$depth_results
         app_data$depth_extracted <- TRUE
         app_data$depth_timestamp <- Sys.time()
+        track_event(session, "depth_run", n_points = nrow(result))
 
         showNotification(
           "Depth extraction completed successfully!",

@@ -37,6 +37,9 @@ app_server <- function(input, output, session) {
     model_timestamp = NULL
   )
 
+  # Anonymous usage tracking, off unless configured (see track_event())
+  track_event(session, "session_start")
+
   # Navigation: Start button functionality
   observeEvent(input$start_btn, {
     bs4Dash::updateTabItems(session, "sidebar", "data_input")

@@ -1014,6 +1014,7 @@ mod_results_viz_server <- function(id, app_data) {
           height = 8,
           dpi = 300
         )
+        track_event(session, "download_plot")
       }
     )
 
@@ -1030,6 +1031,7 @@ mod_results_viz_server <- function(id, app_data) {
           height = 8,
           dpi = 300
         )
+        track_event(session, "download_plot")
       }
     )
 
@@ -1043,6 +1045,7 @@ mod_results_viz_server <- function(id, app_data) {
         export_data <- build_export_data(viz_data(), id_columns(app_data))
 
         utils::write.csv(export_data, file, row.names = FALSE)
+        track_event(session, "download_results_csv")
       }
     )
 
@@ -1063,6 +1066,7 @@ mod_results_viz_server <- function(id, app_data) {
 
         # Write as GeoPackage
         sf::st_write(data, file, driver = "GPKG", delete_dsn = TRUE)
+        track_event(session, "download_results_gpkg")
       }
     )
 
@@ -1083,6 +1087,7 @@ mod_results_viz_server <- function(id, app_data) {
 
         # Write as GeoPackage
         sf::st_write(data, file, driver = "GPKG", delete_dsn = TRUE)
+        track_event(session, "download_results_gpkg")
       }
     )
 
@@ -1122,6 +1127,7 @@ mod_results_viz_server <- function(id, app_data) {
           full.names = TRUE
         )
         utils::zip(zipfile = file, files = shp_files, flags = "-j")
+        track_event(session, "download_results_shp")
       },
       contentType = "application/zip"
     )
@@ -1162,6 +1168,7 @@ mod_results_viz_server <- function(id, app_data) {
           full.names = TRUE
         )
         utils::zip(zipfile = file, files = shp_files, flags = "-j")
+        track_event(session, "download_results_shp")
       },
       contentType = "application/zip"
     )

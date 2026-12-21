@@ -2,10 +2,12 @@ default:
   golem_name: SAVM
   golem_version: 0.0.2
   show_welcome_dialog: no
+  usage_tracking: no
 
 production:
   app_prod: yes
   show_welcome_dialog: yes
+  usage_tracking: yes
 
 dev:
   golem_wd: !expr golem::pkg_path()
