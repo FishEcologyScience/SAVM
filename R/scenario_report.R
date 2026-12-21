@@ -290,10 +290,21 @@ md_table <- function(df) {
     md_escape(x)
   }
   header <- paste0("| ", paste(cells(names(df)), collapse = " | "), " |")
+  # Pandoc sizes the columns of a wide table by the number of dashes of this
+  # line: one per character of the longest cell, the header included
+  widths <- vapply(
+    seq_along(df),
+    function(j) max(3L, nchar(c(cells(names(df)[j]), cells(df[[j]])))),
+    integer(1)
+  )
   align <- paste0(
     "|",
     paste(
-      ifelse(vapply(df, is.numeric, logical(1)), "---:", ":---"),
+      ifelse(
+        vapply(df, is.numeric, logical(1)),
+        paste0(strrep("-", widths), ":"),
+        paste0(":", strrep("-", widths))
+      ),
       collapse = "|"
     ),
     "|"

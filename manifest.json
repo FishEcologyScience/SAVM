@@ -4918,8 +4918,11 @@
     "inst/logo/logo.svg": {
       "checksum": "1b89c7d0fc3d7119b13d63f89d2c3a79"
     },
+    "inst/report/_style.typ": {
+      "checksum": "f16206c2ba50610680754ad03499e4a6"
+    },
     "inst/report/scenario_report.qmd": {
-      "checksum": "a75c826ae2a41709c152ad41430f9fb6"
+      "checksum": "78c3c21707031f058218352d67a581c2"
     },
     "inst/testdata/LKE_Test_wLimitation.csv": {
       "checksum": "6d0179176f8c895bdf61de47418896a3"
@@ -4979,7 +4982,7 @@
       "checksum": "b1ae97819a7be78231abbb6ed080ed67"
     },
     "NEWS.md": {
-      "checksum": "877941f3a66f964c1e8a837710be2e8d"
+      "checksum": "19f763d56febc485db516899626ee2ac"
     },
     "pkgdown/favicon/apple-touch-icon.png": {
       "checksum": "67fca66449d2ea52d5692d308cc9773b"
@@ -5012,7 +5015,7 @@
       "checksum": "a7855aefa9a67c7574a260eae8f48e35"
     },
     "R/app_ui.R": {
-      "checksum": "d62e425e4fb76f49f99c507dc3e3e610"
+      "checksum": "4c079714a8c1ba72a58d99ce766ef521"
     },
     "R/compute_fetch.R": {
       "checksum": "1a3e4049c27feacb46e140bcf77ddf35"
@@ -5060,7 +5063,7 @@
       "checksum": "651d827ce4595f2340166defad760a07"
     },
     "R/scenario_report.R": {
-      "checksum": "141d9e4771cbc58e82c4202b79af59e0"
+      "checksum": "7a5913e6acbae05a691dccb36e1a49c5"
     },
     "R/scenario.R": {
       "checksum": "a16cc69c0dd67c6ba1b88eccecf8e200"

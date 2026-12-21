@@ -198,6 +198,14 @@ app_ui <- function(request) {
             )
           )
         )
+      ),
+      footer = bs4Dash::dashboardFooter(
+        left = tags$small(
+          "Developed by",
+          tags$a("inSileco", href = "https://insileco.io", target = "_blank"),
+          "for Fisheries and Oceans Canada"
+        ),
+        fixed = FALSE
       )
     )
   )

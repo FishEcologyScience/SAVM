@@ -7,15 +7,17 @@ format:
       x: 2cm
       y: 2cm
     fontsize: 10pt
+    include-in-header: _style.typ
 ---
 
 <!--
 Template of the scenario comparison report, rendered by
 render_scenario_report(). It holds the layout, the headings, and the fixed
 text; the function writes the files it includes (_*.md) and the figures
-(*.png) next to it, and sets the subtitle. To brand the report, add a Typst
-format extension under _extensions/ and change `format` above, or pass the
-format to render_scenario_report().
+(*.png) next to it, and sets the subtitle. _style.typ sets the page header
+and footer, with the credit, and the style of the tables and headings. To
+brand the report, add a Typst format extension under _extensions/ and change
+`format` above, or pass the format to render_scenario_report().
 -->
 
 {{< include _intro.md >}}
