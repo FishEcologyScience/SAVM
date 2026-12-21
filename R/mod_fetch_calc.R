@@ -405,6 +405,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
             polygon <- sf::st_read(polygon_file, quiet = TRUE) |>
               sf::st_make_valid() |>
               sf::st_zm()
+            polygon_name <- polygon_upload_name(input$aoi_polygon$name)
           } else {
             req(input$polygon_library)
 
@@ -415,6 +416,7 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
               package = "SAVM"
             )
             polygon <- sf::st_read(polygon_file, quiet = TRUE)
+            polygon_name <- input$polygon_library
           }
 
           # Store for later use
@@ -464,11 +466,15 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
           app_data$fetch_calculated <- TRUE
           app_data$fetch_timestamp <- Sys.time()
 
-          # Store calculation parameters for reference
+          # Store the settings of this run, as used, so that a scenario can
+          # record them
           app_data$fetch_params <- list(
+            polygon = polygon,
+            polygon_name = polygon_name,
             max_dist = input$max_dist,
             n_bearings = input$n_bearings,
-            used_wind_weights = !is.null(wind_weights)
+            used_wind_weights = !is.null(wind_weights),
+            wind_weights = wind_weights
           )
           track_event(session, "fetch_run", n_points = nrow(points))
 
@@ -687,4 +693,16 @@ mod_fetch_calc_server <- function(id, app_data, app_session) {
       contentType = "application/zip"
     )
   })
+}
+
+
+#' Name of an uploaded polygon file
+#'
+#' @param file_names Names of the uploaded files: one file, or the components
+#' of a shapefile
+#' @return The name of the `.shp` file of a shapefile, or the file name
+#' @noRd
+polygon_upload_name <- function(file_names) {
+  shp <- file_names[grepl("\\.shp$", file_names, ignore.case = TRUE)]
+  if (length(shp) > 0) shp[1] else file_names[1]
 }

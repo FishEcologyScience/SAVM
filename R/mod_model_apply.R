@@ -565,7 +565,12 @@ mod_model_apply_server <- function(id, app_data, app_session) {
           } else {
             NULL
           },
-          n_points_modeled = nrow(result)
+          vmax_par = vmax_par,
+          n_points_modeled = nrow(result),
+          # The runs this model used, to tell when its results are out of date
+          data_timestamp = app_data$data_timestamp,
+          fetch_timestamp = app_data$fetch_timestamp,
+          depth_timestamp = app_data$depth_timestamp
         )
 
         showNotification(

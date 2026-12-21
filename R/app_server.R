@@ -32,6 +32,7 @@ app_server <- function(input, output, session) {
     model_params = NULL,
 
     # Calculation timestamps
+    data_timestamp = NULL,
     fetch_timestamp = NULL,
     depth_timestamp = NULL,
     model_timestamp = NULL

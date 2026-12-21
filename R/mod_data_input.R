@@ -451,6 +451,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
       app_data$id_column <- NULL
       app_data$data_loaded <- FALSE
       app_data$data_valid <- FALSE
+      app_data$data_timestamp <- NULL
 
       clear_calculation_results(app_data, c("fetch", "depth", "model"))
     }
@@ -577,6 +578,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
       app_data$original_data <- result
       app_data$id_column <- NULL
       app_data$data_loaded <- TRUE
+      app_data$data_timestamp <- Sys.time()
       clear_calculation_results(app_data, c("fetch", "depth", "model"))
 
       showNotification(
@@ -641,6 +643,7 @@ mod_data_input_server <- function(id, app_data, app_session) {
       app_data$original_data <- result
       app_data$id_column <- sav_id_name(id_col)
       app_data$data_loaded <- TRUE
+      app_data$data_timestamp <- Sys.time()
       clear_calculation_results(app_data, c("fetch", "depth", "model"))
 
       showNotification(

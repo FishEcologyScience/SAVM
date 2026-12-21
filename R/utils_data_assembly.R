@@ -619,3 +619,45 @@ described_header_callback <- function() {
     "return table;"
   )
 }
+
+
+#' Whether the model results match the current data, fetch, and depth
+#'
+#' @description The model records the data, fetch, and depth runs it used.
+#' Its results are out of date when data was loaded, or fetch or depth was
+#' run or cleared, after it.
+#'
+#' @param app_data Reactive values object
+#' @return A list: `current`, `TRUE` when model results exist and are up to
+#' date, and `message`, a sentence for the user
+#' @noRd
+results_status <- function(app_data) {
+  status <- function(current, message) {
+    list(current = current, message = message)
+  }
+  if (is.null(app_data$original_data)) {
+    return(status(FALSE, "Load data first."))
+  }
+  used <- app_data$model_params
+  if (is.null(app_data$model_results) || is.null(used)) {
+    return(status(FALSE, "Apply the model first."))
+  }
+  if (!identical(used$data_timestamp, app_data$data_timestamp)) {
+    return(status(FALSE, "New data was loaded: run every step again."))
+  }
+  for (step in c("fetch", "depth")) {
+    stamp <- paste0(step, "_timestamp")
+    if (!identical(used[[stamp]], app_data[[stamp]])) {
+      change <- if (is.null(app_data[[stamp]])) "cleared" else "run again"
+      return(status(
+        FALSE,
+        sprintf(
+          "The %s results were %s after the model was applied: apply the model again.",
+          step,
+          change
+        )
+      ))
+    }
+  }
+  status(TRUE, "The model results are up to date.")
+}
